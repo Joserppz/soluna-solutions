@@ -185,7 +185,7 @@ cmd_api() {
   echo "Construyendo y desplegando $SERVICE en $REGION (unos minutos)…"
   gcloud run deploy "$SERVICE" --source "$ROOT/Backend" --region="$REGION" \
     --service-account="$SA" --env-vars-file="$env_file" --set-secrets="$secrets" \
-    --allow-unauthenticated --min-instances=0 --max-instances=3 --memory=512Mi --quiet
+    --allow-unauthenticated --min-instances=0 --max-instances=3 --memory=512Mi --cpu-boost --quiet
   cmd_estado
 }
 

@@ -1,6 +1,6 @@
 # Registro de sprints: objetivo, incremento, aporte y ceremonias
 
-En Jira el proyecto tiene **4 sprints**: arquitectura y base de datos; UML, Jira y API; frontend del portal y multimedia; integración, reportes y cierre. La rúbrica evalúa 3: su Sprint 3 (frontend e incremento integrado) corresponde a los Sprints 3 y 4 de Jira, que se trabajaron en la rama `Sprint3` y cierran juntos con la etiqueta `v3.0`. Las tareas de la entrega a ASPAR (despliegue en producción, Go/No-Go y defensa) quedan en el backlog.
+En Jira el proyecto tiene **4 sprints**: arquitectura y base de datos; UML, Jira y API; frontend del portal y multimedia; integración, reportes y cierre. La rúbrica evalúa 3: su Sprint 3 (frontend e incremento integrado) corresponde a los Sprints 3 y 4 de Jira, que se trabajaron en la rama `Sprint3` (ya integrada en `main`); lo pendiente para la entrega se trabaja en la rama `Sprint4`. Las tareas de la entrega a ASPAR (despliegue en producción, Go/No-Go y defensa) quedan en el backlog.
 
 Este registro resume, por sprint:
 
@@ -15,7 +15,7 @@ Las cifras de commits se obtienen con:
 ```bash
 git shortlog -sne sprint1-final                       # Sprint 1
 git shortlog -sne sprint1-final..sprint2-final        # Sprint 2
-git shortlog -sne sprint2-final..Sprint3              # Sprints 3 y 4 (rama Sprint3)
+git shortlog -sne sprint2-final..sprint3-final        # Sprints 3 y 4 (rama Sprint3, ya en main)
 ```
 
 [`.mailmap`](../../.mailmap) une las identidades de una misma persona (por ejemplo, el nombre de usuario y el nombre real), así cada integrante se cuenta una sola vez.
@@ -41,7 +41,7 @@ git shortlog -sne sprint2-final..Sprint3              # Sprints 3 y 4 (rama Spri
 | **Historias** | RF-03 a RF-10, RF-12 a RF-16 (alcance en [§4.3 del DoD](../calidad/DEFINICION_DE_HECHO_Y_ESTADO_SPRINT1.md#43-alcance-de-los-sprints-siguientes)) |
 | **Incremento** | Inventario con movimientos, actividades y asistencia, galería en Cloudinary, donaciones sin pasarela con meta pública, solicitudes, contenido del sitio, permisos editables por rol; frontend F1 a F7 ([evidencias F1](../evidencias/EVIDENCIAS_FRONTEND_F1.md) … [F7](../evidencias/EVIDENCIAS_FRONTEND_F7.md)); despliegue en Cloud Run, Supabase y Cloudflare Pages |
 | **Artefactos** | ADR-011 a ADR-014, contrato [`openapi.json`](../api/openapi.json), [matriz de trazabilidad](../trazabilidad/MATRIZ_RF01_RF17.md) |
-| **Commits** | Mauricio 29 · Dayana 24 · José 4 |
+| **Commits** | Mauricio 29 · Dayana 17 · José 4 |
 
 ## Sprint 3 — Frontend: portal y multimedia
 
@@ -59,7 +59,7 @@ git shortlog -sne sprint2-final..Sprint3              # Sprints 3 y 4 (rama Spri
 | **Objetivo** | Responder a la evaluación de los Sprints 1 y 2: filtro por fechas y reportes completos en cada pantalla, logging de lo filtrado y lo exportado, y un incremento integrado y probado de punta a punta |
 | **Incremento** | Rango de fechas y «Descargar» en 9 pantallas, Excel y PDF ([ADR-015](../arquitectura/adr/ADR-015-filtros-por-fecha-y-reportes.md), [evidencia](../evidencias/EVIDENCIAS_SPRINT3_REPORTES.md)); calendario propio y menús flotantes; diagramas UML ([paquete UML](../arquitectura/UML_CLASES_Y_SECUENCIAS.md)); pruebas unitarias de reglas de negocio ([`tests/unit`](../../Backend/tests/unit/)); backlog según [ISO 29148](../srs/BACKLOG_ISO29148.md); [manual del usuario](../manual/MANUAL_DE_USUARIO.md); monitoreo de disponibilidad; despliegue en la región de la base |
 
-**Commits de los Sprints 3 y 4** (rama `Sprint3`, desde `sprint2-final`): José 13.
+**Commits de los Sprints 3 y 4** (rama `Sprint3`, desde `sprint2-final`): José 19.
 
 ## Ceremonias Scrum
 

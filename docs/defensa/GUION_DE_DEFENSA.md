@@ -165,7 +165,8 @@ Somos tres personas y ASPAR tiene poco tráfico. Los microservicios multiplicar�
 
 ## 6. Lista para el día de la defensa
 
-- [ ] `Sprint3` integrada en `main` por Pull Request y etiqueta `v3.0` creada.
+- [x] `Sprint3` integrada en `main` por Pull Request (etiqueta `sprint3-final`).
+- [ ] `Sprint4` integrada en `main` por Pull Request revisado por Mauricio.
 - [ ] CI en verde en `main`.
 - [ ] Sprint 4 cerrado en Jira; lo pendiente, en el backlog con responsable.
 - [ ] Entorno local probado con `make seed`, o el sitio publicado con una cuenta de Administración.

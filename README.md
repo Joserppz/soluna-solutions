@@ -1,7 +1,7 @@
 # Soluna Solutions — Sistema Web y de Gestión para ASPAR
 
-[![Frontend CI](https://github.com/Joserppz/soluna-solutions/actions/workflows/ci-frontend.yml/badge.svg?branch=Sprint3)](https://github.com/Joserppz/soluna-solutions/actions/workflows/ci-frontend.yml)
-[![Backend CI](https://github.com/Joserppz/soluna-solutions/actions/workflows/ci-backend.yml/badge.svg?branch=Sprint3)](https://github.com/Joserppz/soluna-solutions/actions/workflows/ci-backend.yml)
+[![Frontend CI](https://github.com/Joserppz/soluna-solutions/actions/workflows/ci-frontend.yml/badge.svg?branch=main)](https://github.com/Joserppz/soluna-solutions/actions/workflows/ci-frontend.yml)
+[![Backend CI](https://github.com/Joserppz/soluna-solutions/actions/workflows/ci-backend.yml/badge.svg?branch=main)](https://github.com/Joserppz/soluna-solutions/actions/workflows/ci-backend.yml)
 
 Repositorio oficial de **Soluna Solutions** para el proyecto **ASPAR (Asociación de Parkinson "Mario Lagrava")**, desarrollado en la materia de Ingeniería de Software — Universidad Católica Boliviana "San Pablo" (La Paz, Bolivia).
 

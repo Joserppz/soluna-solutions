@@ -186,7 +186,7 @@ GitHub corre estas tareas programadas solo desde `main`. Si el repositorio pasa 
 
 ## Publicar una versión nueva
 
-El trabajo diario va en la rama del sprint (por ejemplo `Sprint3`). Al pasarla a `main`, el sitio se actualiza solo en Cloudflare Pages. Para la API:
+El trabajo diario va en la rama del sprint (ahora `Sprint4`). Al pasarla a `main`, el sitio se actualiza solo en Cloudflare Pages. Para la API:
 
 ```bash
 cd ~/soluna-solutions && git pull
