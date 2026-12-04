@@ -112,3 +112,28 @@ export async function fitsWindow(page: Page) {
 }
 
 export const FITS = { pageScrolls: false, sideways: false, inner: [] }
+
+/**
+ * «Descargar» (el primero de la pantalla, o el de `scope`) en Excel o PDF; devuelve la
+ * descarga del navegador.
+ */
+export async function downloadReport(
+  page: Page,
+  format: 'Excel' | 'PDF',
+  scope: ReturnType<Page['locator']> = page.locator('.export').first(),
+  item?: string,
+) {
+  // El menú flota en <body>, fuera de la pantalla
+  const trigger = scope.locator('.export__trigger')
+  if ((await trigger.getAttribute('aria-expanded')) !== 'true')
+    await trigger.click()
+  const panel = page.locator('.export__panel')
+  const section = item
+    ? panel.getByRole('region', { name: item })
+    : panel.locator('.export__item').first()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    section.locator('.export__option', { hasText: format }).click(),
+  ])
+  return download
+}

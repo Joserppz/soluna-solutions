@@ -19,6 +19,7 @@ import {
   type ApiFake,
   type RecordedCall,
 } from './apiFake'
+import { clickDay, downloadAs } from './reports'
 
 const PATH = '/equipo/asistencia'
 
@@ -367,8 +368,9 @@ describe('Asistencia', () => {
     const { wrapper, router } = await mountApp(PATH, fake)
 
     // Hoy hay actividad: se abre esa, y arriba solo está la fecha
+    // El mismo calendario de todo el sistema (con un punto en los días con actividad)
     const dayInput = wrapper.get('#dia-asistencia')
-    expect(dayInput.element).toHaveProperty('value', '2026-11-07')
+    expect(dayInput.text()).toBe('Sábado, 7 de noviembre de 2026')
     expect(wrapper.find('#actividad-asistencia').exists()).toBe(false)
 
     // › salta el borrador del 12 y va al 14
@@ -376,22 +378,26 @@ describe('Asistencia', () => {
       .get('[aria-label="Día siguiente con actividad"]')
       .trigger('click')
     await settle()
-    expect(dayInput.element).toHaveProperty('value', '2026-11-14')
+    expect(dayInput.text()).toBe('Sábado, 14 de noviembre de 2026')
     expect(router.currentRoute.value.query.dia).toBe('2026-11-14')
     expect(wrapper.get('.banner__title').text()).toBe(
       'Arteterapia: crear juntos',
     )
 
     // Un día sin actividad publicada lo dice y ofrece los días cercanos
-    await dayInput.setValue('2026-11-12')
-    await dayInput.trigger('change')
+    await dayInput.trigger('click')
     await settle()
+    const calendar = document.body.querySelector('.date-panel')!
+    expect(
+      calendar.querySelector('[data-day="2026-11-14"]')!.className,
+    ).toContain('is-marked')
+    await clickDay(calendar, '2026-11-12')
     expect(wrapper.text()).toContain(
       'No hay actividades publicadas el jueves, 12 de noviembre.',
     )
     await button('Sábado, 14 de noviembre ›', wrapper).trigger('click')
     await settle()
-    expect(dayInput.element).toHaveProperty('value', '2026-11-14')
+    expect(dayInput.text()).toBe('Sábado, 14 de noviembre de 2026')
   })
 
   it('si un día tiene dos actividades, se elige cuál', async () => {
@@ -533,7 +539,7 @@ describe('Asistencia', () => {
     )
   })
 
-  it('descarga el resumen mensual en CSV o en Excel', async () => {
+  it('descarga el resumen mensual en PDF o en Excel', async () => {
     const createObjectURL = vi.fn(() => 'blob:asistencia')
     vi.stubGlobal(
       'URL',
@@ -549,29 +555,37 @@ describe('Asistencia', () => {
     fake.on('GET /attendance/monthly', (call) =>
       call.query.get('format') ? { body: 'contenido' } : { body: MONTHLY },
     )
+    fake.on('GET /attendance/export', { body: 'contenido' })
     const { wrapper } = await mountApp(PATH, fake)
 
-    await wrapper
-      .get('[aria-label="Descargar resumen mensual en CSV"]')
-      .trigger('click')
-    await settle()
-    await wrapper
-      .get('[aria-label="Descargar resumen mensual en Excel"]')
-      .trigger('click')
-    await settle()
+    // El resumen del mes está dentro de «Descargar», junto al detalle por rango
+    expect(wrapper.findAll('.export__trigger')).toHaveLength(1)
+    await downloadAs(wrapper, 'PDF', 'asistencia', 'Resumen mensual')
+    await downloadAs(wrapper, 'Excel', 'asistencia', 'Resumen mensual')
 
     expect(click).toHaveBeenCalledTimes(2)
     expect(names).toEqual([
-      'resumen-mensual-asistencia-2026-11.csv',
+      'resumen-mensual-asistencia-2026-11.pdf',
       'resumen-mensual-asistencia-2026-11.xlsx',
     ])
     const formats = fake
       .callsTo('GET /attendance/monthly')
       .map((call) => call.query.get('format'))
       .filter(Boolean)
-    expect(formats).toEqual(['csv', 'xlsx'])
+    expect(formats).toEqual(['pdf', 'xlsx'])
     expect(wrapper.text()).toContain('Fisioterapia')
     expect(wrapper.text()).toContain('Arteterapia')
+
+    // El detalle: cada asistencia marcada del rango (por defecto, el mes)
+    await downloadAs(wrapper, 'Excel', 'asistencia', 'Asistencias marcadas')
+    const query = Object.fromEntries(
+      fake.callsTo('GET /attendance/export')[0]!.query,
+    )
+    expect(query).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      format: 'xlsx',
+    })
   })
 
   it('el voluntariado marca y cierra, pero no ve el resumen del mes', async () => {
@@ -585,6 +599,7 @@ describe('Asistencia', () => {
         .some((b) => b.text() === 'Cerrar asistencia del día'),
     ).toBe(true)
     expect(wrapper.text()).not.toContain('Descargar resumen mensual')
+    expect(wrapper.find('.export').exists()).toBe(false)
     expect(fake.callsTo('GET /attendance/monthly')).toHaveLength(0)
   })
 

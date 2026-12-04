@@ -163,7 +163,7 @@ La API exige `email_verified=true` y nunca vincula Google a una cuenta con contr
 
 ## 7. Resend (correos de verificación y recuperación)
 
-1. Crea la cuenta y, en **Domains → Add domain**, agrega `aspar.com` (región São Paulo si está disponible).
+1. Crea la cuenta y, en **Domains → Add domain**, agrega `aspar.com` (en la región más cercana a la API).
 2. Copia en el DNS los registros que indica Resend: **SPF** (TXT), **DKIM** (TXT) y el **MX** de rebotes del subdominio. Agrega también **DMARC**: `_dmarc.aspar.com TXT "v=DMARC1; p=quarantine; rua=mailto:<correo-de-la-asociación>"`.
 3. Espera el estado *Verified*. Luego, en **API Keys → Create**, crea una clave con permiso **Sending access**, limitada a `aspar.com`, y guárdala en `aspar-<entorno>-resend-api-key`.
 4. Prueba: registra una cuenta en staging y revisa que el correo llegue y no termine en spam.
@@ -240,7 +240,7 @@ pg_restore --clean --if-exists --no-owner --no-privileges --dbname "$DESTINO" ba
 
    | Campo | Valor |
    | :--- | :--- |
-   | Rama de producción | `main` (en staging, `Sprint2` o la rama de integración) |
+   | Rama de producción | `main` (en staging, la rama del sprint en curso) |
    | Directorio raíz | `Frontend` |
    | Comando de build | `npm ci && npm run build` |
    | Directorio de salida | `dist` |
