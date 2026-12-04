@@ -327,7 +327,7 @@ class TestPdf:
         assert response.headers["content-disposition"].endswith(f'{TODAY:%Y-%m-%d}.pdf"')
         assert response.headers["x-report-rows"] == "45"
         content = pdf_text(response.content)
-        assert all(name in content for name in names)
+        assert [name for name in names if name not in content] == []
         assert "Afiliados" in content and "ASPAR" in content
         assert "Búsqueda: Pdf Reporte" in content
         # 45 filas no entran en una hoja: varias páginas, el encabezado en cada una

@@ -227,11 +227,15 @@ def google(client):
 def pdf_text(content: bytes) -> str:
     """El texto que dibuja un PDF (sus contenidos comprimidos), para buscar en él."""
     assert content.startswith(b"%PDF-")
+    # Cada flujo se lee con su /Length exacta: buscar «endstream» con una expresión
+    # regular corta los datos si el último byte comprimido es un \r, y esa página se perdía
     parts = []
-    for data in re.findall(rb"stream\r?\n(.*?)\r?\nendstream", content, re.DOTALL):
+    for match in re.finditer(rb"/Length (\d+)\s*>>\s*stream\r?\n", content):
+        start = match.end()
+        data = content[start : start + int(match.group(1))]
         try:
             parts.append(zlib.decompress(data).decode("latin-1"))
-        except zlib.error:
+        except zlib.error:  # imágenes u otros flujos que no son texto comprimido
             continue
     # En el PDF los paréntesis y la barra de un texto van escapados: \( \) \\
     joined = "\n".join(parts)
