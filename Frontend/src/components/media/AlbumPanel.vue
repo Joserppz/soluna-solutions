@@ -320,6 +320,7 @@ function hideBroken(event: Event) {
       v-model:open="tagOpen"
       :asset="tagging"
       :can-search="canSearch"
+      :album-title="album.title"
       @updated="onTagged"
       @remove="askRemove"
     />

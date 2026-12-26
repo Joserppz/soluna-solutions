@@ -18,12 +18,15 @@ import {
   youtubeEmbedUrl,
   youtubeId,
 } from '../utils/media'
+import { shareAsset, whatsappLink, type ShareTools } from '../utils/share'
 import {
   ADMIN_SESSION,
+  ALL_PERMISSIONS,
   DASHBOARD,
   VOLUNTEER_SESSION,
   createApiFake,
   mountApp,
+  sessionFor,
   settle,
 } from './apiFake'
 
@@ -434,6 +437,50 @@ describe('Galería', () => {
     vi.useRealTimers()
   })
 
+  it('Administración comparte una foto por WhatsApp; no si aparece alguien sin permiso', async () => {
+    const fake = fakeApi()
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const { wrapper } = await mountApp(`${PATH}?album=a-1`, fake)
+
+    // La foto as-1 tiene a Miguel Rojas, sin permiso de imagen
+    await wrapper.findAll('.thumb')[0]!.trigger('click')
+    await settle()
+    expect(
+      button('Compartir por WhatsApp').attributes('disabled'),
+    ).toBeDefined()
+    await button('Cancelar').trigger('click')
+    await settle()
+
+    // La foto as-2 no tiene etiquetas: en la computadora se abre WhatsApp con el enlace
+    await wrapper.findAll('.thumb')[1]!.trigger('click')
+    await settle()
+    await button('Compartir por WhatsApp').trigger('click')
+    await settle()
+    expect(open).toHaveBeenCalledWith(
+      whatsappLink(
+        'Crear con las manos\nhttps://res.cloudinary.com/demo/image/upload/dog.jpg',
+      ),
+      '_blank',
+      'noopener',
+    )
+  })
+
+  it('quien no es de Administración no ve «Compartir por WhatsApp»', async () => {
+    const fake = fakeApi({
+      body: sessionFor(
+        { role: 'coordination', roleName: 'Coordinación' },
+        ALL_PERMISSIONS,
+      ),
+    })
+    const { wrapper } = await mountApp(`${PATH}?album=a-1`, fake)
+
+    await wrapper.findAll('.thumb')[1]!.trigger('click')
+    await settle()
+
+    expect(body().text()).toContain('Personas en esta foto')
+    expect(body().text()).not.toContain('Compartir por WhatsApp')
+  })
+
   it('quita una foto del álbum y elimina un álbum privado, con confirmación', async () => {
     const fake = fakeApi()
     fake.on('DELETE /media/assets/as-2', { body: { message: 'ok' } })
@@ -607,5 +654,65 @@ describe('Enlaces de YouTube', () => {
     expect(youtubeEmbedUrl('dQw4w9WgXcQ')).toBe(
       'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0',
     )
+  })
+})
+
+describe('Compartir por WhatsApp', () => {
+  const photo = {
+    kind: 'imagen' as const,
+    url: 'https://res.cloudinary.com/demo/image/upload/a.webp',
+  }
+
+  function tools(overrides: Partial<ShareTools> = {}) {
+    const share = vi.fn<(data: ShareData) => Promise<void>>(async () => {})
+    return {
+      share,
+      shareMock: share,
+      canShare: vi.fn(() => true),
+      fetch: vi.fn(async () => ({
+        ok: true,
+        blob: async () => new Blob(['x'], { type: 'image/webp' }),
+      })) as unknown as typeof fetch,
+      open: vi.fn(),
+      ...overrides,
+    }
+  }
+
+  it('en el celular comparte la foto misma', async () => {
+    const fake = tools()
+
+    expect(await shareAsset(photo, 'Taller', fake)).toBe('archivo')
+    const data = fake.shareMock.mock.calls[0]![0]
+    expect(data.text).toBe('Taller')
+    expect(data.files![0]!.name).toBe('foto-aspar.webp')
+    expect(fake.open).not.toHaveBeenCalled()
+  })
+
+  it('sin compartir archivos, o con un video, abre WhatsApp con el enlace', async () => {
+    const noFiles = tools({ canShare: vi.fn(() => false) })
+    expect(await shareAsset(photo, 'Taller', noFiles)).toBe('enlace')
+    expect(noFiles.open).toHaveBeenCalledWith(
+      'https://wa.me/?text=Taller%0Ahttps%3A%2F%2Fres.cloudinary.com%2Fdemo%2Fimage%2Fupload%2Fa.webp',
+    )
+
+    const video = tools()
+    await shareAsset(
+      { kind: 'video', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+      'Taller',
+      video,
+    )
+    expect(video.shareMock).not.toHaveBeenCalled()
+    expect(video.open).toHaveBeenCalled()
+  })
+
+  it('si cierra el menú de compartir no abre nada más', async () => {
+    const fake = tools({
+      share: vi.fn(async () => {
+        throw new DOMException('cancelado', 'AbortError')
+      }),
+    })
+
+    expect(await shareAsset(photo, 'Taller', fake)).toBe('cancelado')
+    expect(fake.open).not.toHaveBeenCalled()
   })
 })

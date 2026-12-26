@@ -10,6 +10,7 @@ import { computed, ref, watch } from 'vue'
 import { isApiError } from '../../api/errors'
 import type { AssetOut, PatientSummary } from '../../api/types'
 import { useApi } from '../../composables/useApi'
+import { shareAsset } from '../../utils/share'
 import AppAlert from '../ui/AppAlert.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppModal from '../ui/AppModal.vue'
@@ -26,6 +27,8 @@ const props = defineProps<{
   asset: AssetOut | null
   /** Buscar afiliados necesita «Ver afiliados». */
   canSearch: boolean
+  /** Nombre del álbum: va como texto al compartir por WhatsApp. */
+  albumTitle?: string
 }>()
 const emit = defineEmits<{
   'update:open': [value: boolean]
@@ -34,8 +37,25 @@ const emit = defineEmits<{
   remove: [asset: AssetOut]
 }>()
 
-const { api } = useApi()
+const { api, session } = useApi()
 const people = ref<Person[]>([])
+
+/** Compartir por WhatsApp: solo Administración, y nunca con alguien sin permiso de imagen. */
+const canShare = computed(() => session.state.user?.role === 'admin')
+const shareBlocked = computed(
+  () => props.asset?.tags.some((tag) => !tag.imageConsent) ?? false,
+)
+const sharing = ref(false)
+
+async function share() {
+  if (!props.asset || shareBlocked.value || sharing.value) return
+  sharing.value = true
+  try {
+    await shareAsset(props.asset, props.albumTitle ?? 'ASPAR')
+  } finally {
+    sharing.value = false
+  }
+}
 const query = ref('')
 const results = ref<PatientSummary[]>([])
 const searching = ref(false)
@@ -228,6 +248,19 @@ function hideBroken(event: Event) {
       >
         Quitar la foto del álbum…
       </button>
+      <AppButton
+        v-if="asset && canShare"
+        variant="secondary"
+        :disabled="shareBlocked || sharing"
+        :title="
+          shareBlocked
+            ? 'Aparece alguien sin permiso de imagen: no se comparte.'
+            : undefined
+        "
+        @click="share"
+      >
+        Compartir por WhatsApp
+      </AppButton>
       <AppButton
         variant="secondary"
         :disabled="saving"
