@@ -26,6 +26,7 @@ from app.modules.inquiries import router as inquiries
 from app.modules.institutional import router as institutional
 from app.modules.inventory import router as inventory
 from app.modules.media import router as media
+from app.modules.news import router as news
 from app.modules.patients import router as patients
 from app.modules.roles import router as roles
 from app.modules.schedules import router as schedules
@@ -82,6 +83,8 @@ def create_app() -> FastAPI:
     application.include_router(donations.public_router)
     application.include_router(media.router)
     application.include_router(media.public_router)
+    application.include_router(news.router)
+    application.include_router(news.public_router)
     application.include_router(institutional.router)
     application.include_router(institutional.public_router)
     application.include_router(inquiries.router)

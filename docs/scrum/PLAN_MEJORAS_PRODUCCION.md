@@ -8,10 +8,10 @@ ASPAR va a usar el sistema de verdad, así que estas mejoras ya no son de la mat
 | :--- | :--- |
 | Videos guardados en YouTube y vistos en la página | ✅ Hecho (bloque 1): por enlace; la subida automática queda para el bloque 3 |
 | Más espacio para las fotos | Compresión hecha (bloque 1); R2 en el bloque 3 |
-| Subir fotos al publicar la actividad del sábado | Por hacer (bloque 2). La base ya asocia un álbum a una actividad; falta la pantalla |
-| Subir fotos al publicar una **noticia** | Por hacer (bloque 2). **Las noticias no existen todavía**: hay que crearlas |
-| Compartir esas fotos por WhatsApp, solo administradores | Por hacer (bloque 2) |
-| Ubicación del lugar (mapa) en la página principal | Por hacer (bloque 2) |
+| Subir fotos al publicar la actividad del sábado | ✅ Hecho (bloque 2): «Fotos del encuentro» en la ventana de la actividad |
+| Subir fotos al publicar una **noticia** | ✅ Hecho (bloque 2): sección «Noticias» del equipo y del inicio del sitio |
+| Compartir esas fotos por WhatsApp, solo administradores | ✅ Hecho (bloque 2): botón en cada foto de la galería |
+| Ubicación del lugar (mapa) en la página principal | ✅ Hecho (bloque 2): se activa al escribir la dirección en «Contenido» |
 | «Faltan muchos detallitos» | Saldrán de las pruebas de ASPAR |
 
 ## Por qué YouTube y Cloudflare R2

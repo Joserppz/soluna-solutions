@@ -109,6 +109,10 @@ import type {
   TokenRequest,
   UploadSignature,
   YouTubeVideoIn,
+  NewsIn,
+  NewsOut,
+  NewsUpdate,
+  PublicNews,
   UserApprove,
   UserCreate,
   UserCreated,
@@ -432,6 +436,20 @@ export function createEndpoints(http: HttpClient) {
         http.post<AlbumOut>(`/media/albums/${id(albumId)}/unpublish`),
     },
 
+    news: {
+      list: () => http.get<NewsOut[]>('/news'),
+      get: (newsId: string) => http.get<NewsOut>(`/news/${id(newsId)}`),
+      create: (body: NewsIn) => http.post<NewsOut>('/news', { body }),
+      update: (newsId: string, body: NewsUpdate) =>
+        http.patch<NewsOut>(`/news/${id(newsId)}`, { body }),
+      publish: (newsId: string) =>
+        http.post<NewsOut>(`/news/${id(newsId)}/publish`),
+      unpublish: (newsId: string) =>
+        http.post<NewsOut>(`/news/${id(newsId)}/unpublish`),
+      remove: (newsId: string) =>
+        http.delete<MessageResponse>(`/news/${id(newsId)}`),
+    },
+
     content: {
       sections: () => http.get<SectionOut[]>('/content/sections'),
       section: (key: string) =>
@@ -504,6 +522,8 @@ export function createEndpoints(http: HttpClient) {
         http.get<PublicAlbum>(`/public/media/albums/${id(albumId)}`, {
           anonymous: true,
         }),
+      /** Las noticias publicadas más recientes, con las fotos de sus álbumes publicados. */
+      news: () => http.get<PublicNews[]>('/public/news', { anonymous: true }),
       content: () =>
         http.get<PublicSection[]>('/public/content', { anonymous: true }),
       section: (key: string) =>

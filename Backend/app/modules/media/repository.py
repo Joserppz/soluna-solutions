@@ -13,6 +13,7 @@ def list_albums(
     visibility: str | None = None,
     period: DateRange | None = None,
     schedule_id: uuid.UUID | None = None,
+    news_id: uuid.UUID | None = None,
 ) -> list[MediaAlbum]:
     """Álbumes, del más nuevo al más antiguo; el rango de fechas es por fecha de creación."""
     query = select(MediaAlbum).order_by(MediaAlbum.created_at.desc(), MediaAlbum.id)
@@ -21,6 +22,8 @@ def list_albums(
         query = query.where(MediaAlbum.visibility == visibility)
     if schedule_id:
         query = query.where(MediaAlbum.schedule_id == schedule_id)
+    if news_id:
+        query = query.where(MediaAlbum.news_id == news_id)
     return list(db.scalars(query))
 
 

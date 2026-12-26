@@ -164,6 +164,7 @@ function fakeSite(overrides: Record<string, unknown> = {}) {
         : NOVEMBER,
     }),
     'GET /public/media/albums': { body: ALBUMS },
+    'GET /public/news': { body: [] },
     'GET /public/media/albums/alb-1': {
       body: {
         ...ALBUMS[0],
@@ -274,6 +275,53 @@ describe('Inicio del sitio público', () => {
     expect(place.get('a').attributes('href')).toBe(
       'https://www.google.com/maps/dir/?api=1&destination=-16.5100%2C%20-68.1250',
     )
+  })
+
+  it('muestra las noticias publicadas con sus fotos y videos; sin noticias no hay sección', async () => {
+    const empty = await mountApp('/', fakeSite())
+    expect(empty.wrapper.find('#noticias').exists()).toBe(false)
+
+    document.body.innerHTML = ''
+    resetSiteContent()
+    const item = (n: number) => ({
+      id: `n-${n}`,
+      title: `Noticia ${n}`,
+      body: `Primer párrafo ${n}.\n\nSegundo párrafo.`,
+      publishedAt: `2026-11-0${n}T15:00:00Z`,
+      assets: [],
+    })
+    const first = {
+      ...item(5),
+      title: 'Celebramos el fin de año',
+      assets: [
+        {
+          id: 'as-1',
+          kind: 'video',
+          provider: 'youtube',
+          url: 'https://youtu.be/dQw4w9WgXcQ',
+          thumbnailUrl: null,
+          width: null,
+          height: null,
+        },
+      ],
+    }
+    const { wrapper } = await mountApp(
+      '/',
+      fakeSite({
+        'GET /public/news': { body: [first, item(4), item(3), item(2)] },
+      }),
+    )
+
+    const section = wrapper.get('#noticias')
+    expect(section.findAll('article')).toHaveLength(3)
+    expect(section.get('article h3').text()).toBe('Celebramos el fin de año')
+    expect(section.get('article time').text()).toBe('5 de noviembre de 2026')
+    expect(section.get('.news__body').text()).toContain('Segundo párrafo.')
+    expect(section.get('iframe').attributes('src')).toContain(
+      'youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    )
+    await section.get('button').trigger('click')
+    expect(section.findAll('article')).toHaveLength(4)
   })
 
   it('muestra lo publicado: portada, misión y visión, próximo encuentro y redes', async () => {

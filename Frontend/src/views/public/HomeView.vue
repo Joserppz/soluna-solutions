@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import type {
   PublicAlbumSummary,
   PublicGoal,
+  PublicNews,
   PublicSchedule,
 } from '../../api/types'
 import artPhoto from '../../assets/sitio/arte.webp'
@@ -13,6 +14,7 @@ import familiesPhoto from '../../assets/sitio/familias.webp'
 import movementPhoto from '../../assets/sitio/movimiento.webp'
 import AlbumDialog from '../../components/public/AlbumDialog.vue'
 import InquiryForm from '../../components/public/InquiryForm.vue'
+import MediaGrid from '../../components/public/MediaGrid.vue'
 import ParticipateDialog from '../../components/public/ParticipateDialog.vue'
 import SiteLink from '../../components/public/SiteLink.vue'
 import AppAlert from '../../components/ui/AppAlert.vue'
@@ -65,6 +67,18 @@ const month = ref(currentMonth)
 const monthActivities = ref<PublicSchedule[] | null>(null)
 const agendaFailed = ref(false)
 const albums = ref<PublicAlbumSummary[] | null>(null)
+/** Noticias publicadas; la sección no aparece si no hay ninguna. */
+const news = ref<PublicNews[]>([])
+const allNews = ref(false)
+const shownNews = computed(() =>
+  allNews.value ? news.value : news.value.slice(0, 3),
+)
+const newsDate = new Intl.DateTimeFormat('es-BO', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'America/La_Paz',
+})
 const goal = ref<PublicGoal | null>(null)
 
 const joining = ref<PublicSchedule | null>(null)
@@ -186,6 +200,10 @@ onMounted(() => {
     .albums()
     .then((list) => (albums.value = list))
     .catch(() => (albums.value = []))
+  api.public
+    .news()
+    .then((list) => (news.value = list))
+    .catch(() => (news.value = []))
   api.public
     .donationGoal()
     .then((value) => (goal.value = value))
@@ -511,6 +529,47 @@ onMounted(() => {
     </section>
 
     <section
+      v-if="news.length"
+      id="noticias"
+      class="band news"
+      aria-labelledby="titulo-noticias"
+    >
+      <div class="band__head">
+        <div>
+          <span class="eyebrow">Noticias</span>
+          <h2 id="titulo-noticias">Lo último en ASPAR.</h2>
+        </div>
+      </div>
+      <div class="news__list">
+        <article
+          v-for="item in shownNews"
+          :key="item.id"
+          class="news__item"
+          :aria-labelledby="`noticia-${item.id}`"
+        >
+          <time class="news__date" :datetime="item.publishedAt">
+            {{ newsDate.format(new Date(item.publishedAt)) }}
+          </time>
+          <h3 :id="`noticia-${item.id}`">{{ item.title }}</h3>
+          <p class="news__body">{{ item.body }}</p>
+          <MediaGrid
+            v-if="item.assets.length"
+            :assets="item.assets"
+            :title="item.title"
+            :label="`Fotos y videos de «${item.title}»`"
+          />
+        </article>
+      </div>
+      <AppButton
+        v-if="news.length > 3"
+        variant="secondary"
+        @click="allNews = !allNews"
+      >
+        {{ allNews ? 'Ver menos noticias' : 'Ver noticias anteriores' }}
+      </AppButton>
+    </section>
+
+    <section
       id="comunidad"
       class="band moments"
       aria-labelledby="titulo-comunidad"
@@ -736,6 +795,42 @@ onMounted(() => {
 
 .small {
   font-size: var(--text-sm);
+}
+
+.news {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-6);
+}
+
+.news__list {
+  display: grid;
+  gap: var(--space-6);
+  width: 100%;
+}
+
+.news__item {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 52rem;
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.news__item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.news__date {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Texto plano: se respetan los saltos de línea y los párrafos */
+.news__body {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .band {

@@ -865,7 +865,7 @@ export interface paths {
     }
     /**
      * List Albums
-     * @description Álbumes del filtro. Con scheduleId, los de esa actividad (sus fotos del encuentro).
+     * @description Álbumes del filtro. Con scheduleId o newsId, los de esa actividad o noticia.
      */
     get: operations['list_albums_api_v1_media_albums_get']
     put?: never
@@ -1056,6 +1056,90 @@ export interface paths {
      */
     put: operations['set_tags_api_v1_media_assets__asset_id__tags_put']
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/news': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List News
+     * @description Todas las noticias, de la más nueva a la más antigua, con cuántas fotos tienen.
+     */
+    get: operations['list_news_api_v1_news_get']
+    put?: never
+    /**
+     * Create News
+     * @description Crea una noticia en borrador. Las fotos se agregan a su álbum (POST /media/albums
+     *     con newsId).
+     */
+    post: operations['create_news_api_v1_news_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/news/{news_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get News */
+    get: operations['get_news_api_v1_news__news_id__get']
+    put?: never
+    post?: never
+    /**
+     * Delete News
+     * @description Elimina una noticia en borrador; su álbum de fotos queda en la galería.
+     */
+    delete: operations['delete_news_api_v1_news__news_id__delete']
+    options?: never
+    head?: never
+    /** Update News */
+    patch: operations['update_news_api_v1_news__news_id__patch']
+    trace?: never
+  }
+  '/api/v1/news/{news_id}/publish': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Publish
+     * @description Publica la noticia en el sitio. Sus fotos se ven cuando su álbum está publicado.
+     */
+    post: operations['publish_api_v1_news__news_id__publish_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/news/{news_id}/unpublish': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Unpublish */
+    post: operations['unpublish_api_v1_news__news_id__unpublish_post']
     delete?: never
     options?: never
     head?: never
@@ -1501,6 +1585,26 @@ export interface paths {
     }
     /** Public Album */
     get: operations['public_album_api_v1_public_media_albums__album_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/public/news': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Public News
+     * @description Las noticias publicadas más recientes, con las fotos de sus álbumes publicados.
+     */
+    get: operations['public_news_api_v1_public_news_get']
     put?: never
     post?: never
     delete?: never
@@ -1959,6 +2063,8 @@ export interface components {
        * @default
        */
       description?: string
+      /** Newsid */
+      newsId?: string | null
       /** Scheduleid */
       scheduleId?: string | null
       /** Title */
@@ -1984,6 +2090,8 @@ export interface components {
        * Format: uuid
        */
       id: string
+      /** Newsid */
+      newsId: string | null
       /** Permissionsreviewed */
       permissionsReviewed: boolean
       /** Reviewedat */
@@ -2023,6 +2131,8 @@ export interface components {
        * Format: uuid
        */
       id: string
+      /** Newsid */
+      newsId: string | null
       /** Permissionsreviewed */
       permissionsReviewed: boolean
       /** Scheduleid */
@@ -2039,6 +2149,8 @@ export interface components {
     AlbumUpdate: {
       /** Description */
       description?: string | null
+      /** Newsid */
+      newsId?: string | null
       /** Scheduleid */
       scheduleId?: string | null
       /** Title */
@@ -3313,6 +3425,58 @@ export interface components {
       /** Message */
       message: string
     }
+    /** NewsIn */
+    NewsIn: {
+      /**
+       * Body
+       * @default
+       */
+      body?: string
+      /** Title */
+      title: string
+    }
+    /** NewsOut */
+    NewsOut: {
+      /** Albumid */
+      albumId: string | null
+      /** Body */
+      body: string
+      /**
+       * Createdat
+       * Format: date-time
+       */
+      createdAt: string
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Photocount */
+      photoCount: number
+      /** Photospublished */
+      photosPublished: boolean
+      /** Publishedat */
+      publishedAt: string | null
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'borrador' | 'publicada'
+      /** Title */
+      title: string
+      /**
+       * Updatedat
+       * Format: date-time
+       */
+      updatedAt: string
+    }
+    /** NewsUpdate */
+    NewsUpdate: {
+      /** Body */
+      body?: string | null
+      /** Title */
+      title?: string | null
+    }
     /** NextActivity */
     NextActivity: {
       /**
@@ -3853,6 +4017,25 @@ export interface components {
        * @default
        */
       zone?: string
+    }
+    /** PublicNewsOut */
+    PublicNewsOut: {
+      /** Assets */
+      assets: components['schemas']['PublicAssetOut'][]
+      /** Body */
+      body: string
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /**
+       * Publishedat
+       * Format: date-time
+       */
+      publishedAt: string
+      /** Title */
+      title: string
     }
     /**
      * PublicScheduleOut
@@ -6246,6 +6429,7 @@ export interface operations {
       query?: {
         visibility?: ('privado' | 'publico') | null
         scheduleId?: string | null
+        newsId?: string | null
         /** @description Primer día incluido (AAAA-MM-DD) */
         from?: string | null
         /** @description Último día incluido (AAAA-MM-DD) */
@@ -6664,6 +6848,218 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['AssetOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_news_api_v1_news_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NewsOut'][]
+        }
+      }
+    }
+  }
+  create_news_api_v1_news_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewsIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NewsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_news_api_v1_news__news_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        news_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NewsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_news_api_v1_news__news_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        news_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MessageResponse']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  update_news_api_v1_news__news_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        news_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewsUpdate']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NewsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  publish_api_v1_news__news_id__publish_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        news_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NewsOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  unpublish_api_v1_news__news_id__unpublish_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        news_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NewsOut']
         }
       }
       /** @description Validation Error */
@@ -7685,6 +8081,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  public_news_api_v1_public_news_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PublicNewsOut'][]
         }
       }
     }

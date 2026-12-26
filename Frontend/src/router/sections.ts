@@ -67,6 +67,14 @@ export const TEAM_SECTIONS: TeamSection[] = [
     permissions: ['media:manage'],
   },
   {
+    name: 'noticias',
+    path: 'noticias',
+    title: 'Noticias',
+    icon: 'news',
+    description: 'Avisos y novedades con fotos para el sitio.',
+    permissions: ['content:manage'],
+  },
+  {
     name: 'contenido',
     path: 'contenido',
     title: 'Contenido',

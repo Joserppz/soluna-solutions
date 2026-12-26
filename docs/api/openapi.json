@@ -68,6 +68,18 @@
             "title": "Description",
             "type": "string"
           },
+          "newsId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newsid"
+          },
           "scheduleId": {
             "anyOf": [
               {
@@ -130,6 +142,18 @@
             "title": "Id",
             "type": "string"
           },
+          "newsId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newsid"
+          },
           "permissionsReviewed": {
             "title": "Permissionsreviewed",
             "type": "boolean"
@@ -185,6 +209,7 @@
           "visibility",
           "permissionsReviewed",
           "scheduleId",
+          "newsId",
           "assetCount",
           "coverUrl",
           "createdAt",
@@ -239,6 +264,18 @@
             "title": "Id",
             "type": "string"
           },
+          "newsId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newsid"
+          },
           "permissionsReviewed": {
             "title": "Permissionsreviewed",
             "type": "boolean"
@@ -275,6 +312,7 @@
           "visibility",
           "permissionsReviewed",
           "scheduleId",
+          "newsId",
           "assetCount",
           "coverUrl",
           "createdAt"
@@ -295,6 +333,18 @@
               }
             ],
             "title": "Description"
+          },
+          "newsId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newsid"
           },
           "scheduleId": {
             "anyOf": [
@@ -3615,6 +3665,137 @@
         "title": "NewcomerOut",
         "type": "object"
       },
+      "NewsIn": {
+        "properties": {
+          "body": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Body",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 150,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "NewsIn",
+        "type": "object"
+      },
+      "NewsOut": {
+        "properties": {
+          "albumId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Albumid"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "photoCount": {
+            "title": "Photocount",
+            "type": "integer"
+          },
+          "photosPublished": {
+            "title": "Photospublished",
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publishedat"
+          },
+          "status": {
+            "enum": [
+              "borrador",
+              "publicada"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "title": "Updatedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "status",
+          "publishedAt",
+          "createdAt",
+          "updatedAt",
+          "albumId",
+          "photoCount",
+          "photosPublished"
+        ],
+        "title": "NewsOut",
+        "type": "object"
+      },
+      "NewsUpdate": {
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "NewsUpdate",
+        "type": "object"
+      },
       "NextActivity": {
         "properties": {
           "date": {
@@ -4854,6 +5035,44 @@
           "turnstileToken"
         ],
         "title": "PublicInquiryIn",
+        "type": "object"
+      },
+      "PublicNewsOut": {
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAssetOut"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "title": "Publishedat",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "publishedAt",
+          "assets"
+        ],
+        "title": "PublicNewsOut",
         "type": "object"
       },
       "PublicScheduleOut": {
@@ -9785,7 +10004,7 @@
     },
     "/api/v1/media/albums": {
       "get": {
-        "description": "Álbumes del filtro. Con scheduleId, los de esa actividad (sus fotos del encuentro).",
+        "description": "Álbumes del filtro. Con scheduleId o newsId, los de esa actividad o noticia.",
         "operationId": "list_albums_api_v1_media_albums_get",
         "parameters": [
           {
@@ -9823,6 +10042,23 @@
                 }
               ],
               "title": "Scheduleid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newsId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Newsid"
             }
           },
           {
@@ -10517,6 +10753,295 @@
           }
         },
         "summary": "Set Tags",
+        "tags": [
+          "Galería y contenido"
+        ]
+      }
+    },
+    "/api/v1/news": {
+      "get": {
+        "description": "Todas las noticias, de la más nueva a la más antigua, con cuántas fotos tienen.",
+        "operationId": "list_news_api_v1_news_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NewsOut"
+                  },
+                  "title": "Response List News Api V1 News Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List News",
+        "tags": [
+          "Galería y contenido"
+        ]
+      },
+      "post": {
+        "description": "Crea una noticia en borrador. Las fotos se agregan a su álbum (POST /media/albums\ncon newsId).",
+        "operationId": "create_news_api_v1_news_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create News",
+        "tags": [
+          "Galería y contenido"
+        ]
+      }
+    },
+    "/api/v1/news/{news_id}": {
+      "delete": {
+        "description": "Elimina una noticia en borrador; su álbum de fotos queda en la galería.",
+        "operationId": "delete_news_api_v1_news__news_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "news_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "News Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete News",
+        "tags": [
+          "Galería y contenido"
+        ]
+      },
+      "get": {
+        "operationId": "get_news_api_v1_news__news_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "news_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "News Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get News",
+        "tags": [
+          "Galería y contenido"
+        ]
+      },
+      "patch": {
+        "operationId": "update_news_api_v1_news__news_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "news_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "News Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update News",
+        "tags": [
+          "Galería y contenido"
+        ]
+      }
+    },
+    "/api/v1/news/{news_id}/publish": {
+      "post": {
+        "description": "Publica la noticia en el sitio. Sus fotos se ven cuando su álbum está publicado.",
+        "operationId": "publish_api_v1_news__news_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "news_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "News Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish",
+        "tags": [
+          "Galería y contenido"
+        ]
+      }
+    },
+    "/api/v1/news/{news_id}/unpublish": {
+      "post": {
+        "operationId": "unpublish_api_v1_news__news_id__unpublish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "news_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "News Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unpublish",
         "tags": [
           "Galería y contenido"
         ]
@@ -12350,6 +12875,32 @@
           }
         },
         "summary": "Public Album",
+        "tags": [
+          "Sitio público"
+        ]
+      }
+    },
+    "/api/v1/public/news": {
+      "get": {
+        "description": "Las noticias publicadas más recientes, con las fotos de sus álbumes publicados.",
+        "operationId": "public_news_api_v1_public_news_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicNewsOut"
+                  },
+                  "title": "Response Public News Api V1 Public News Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Public News",
         "tags": [
           "Sitio público"
         ]

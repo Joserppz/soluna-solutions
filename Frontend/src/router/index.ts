@@ -35,6 +35,7 @@ export const SECTION_VIEWS: Record<string, RouteRecordRaw['component']> = {
   inventario: () => import('../views/team/ops/InventoryView.vue'),
   galeria: () => import('../views/team/media/GalleryView.vue'),
   contenido: () => import('../views/team/content/ContentView.vue'),
+  noticias: () => import('../views/team/content/NewsView.vue'),
   donaciones: () => import('../views/team/donations/DonationsView.vue'),
   solicitudes: () => import('../views/team/inquiries/InquiriesView.vue'),
   'registro-actividad': () => import('../views/team/admin/ActivityLogView.vue'),

@@ -77,13 +77,14 @@ Cada módulo está en `Backend/app/modules/<dominio>/` con `router.py`, `service
 | 9 | `attendance` | `/schedules/{id}/attendance*` (6), `/attendance/monthly` | `attendance` | RF-12 |
 | 10 | `inventory` | `/inventory*` (9) | `inventory_items`, `inventory_movements` | RF-03, RF-09, RF-13 |
 | 11 | `donations` | `/donations*` (8), `/public/donations/*` (3) | `donations`, `donation_goals`, `donation_goal_milestones` | RF-06, RF-14, RF-15 |
-| 12 | `media` | `/media/*` (11), `/public/media/*` (2) | `media_albums`, `media_assets`, `media_patient_tags` | RF-05, RNF-10 |
+| 12 | `media` | `/media/*` (12), `/public/media/*` (2) | `media_albums`, `media_assets`, `media_patient_tags` | RF-05, RNF-10 |
+| 12b | `news` | `/news*` (7), `/public/news` | `news` (sus fotos: un álbum con `news_id`) | RF-07 |
 | 13 | `institutional` | `/content/*` (5), `/public/content*` (2) | `institutional_sections` | RF-07, RF-08 |
 | 14 | `inquiries` | `/inquiries*` (7), `/public/inquiries` | `inquiries`, `inquiry_notes` | RF-16 |
 | 15 | `dashboard` | `/dashboard/summary` | (lee de los demás) | Panel de inicio |
 | 16 | `system` | `/health`, `/health/db` | — | RNF-04 (monitoreo) |
 
-En total, **104 operaciones** publicadas en [`openapi.json`](../api/openapi.json). `system` está en `app/main.py` porque no tiene reglas de negocio.
+En total, **125 operaciones** publicadas en [`openapi.json`](../api/openapi.json). `system` está en `app/main.py` porque no tiene reglas de negocio.
 
 **Núcleo común (`app/core/`):** configuración y validaciones de producción, `DbSession` (una transacción por petición, con `after_commit`), errores de dominio, paginación, límites de intentos, reloj de Bolivia, exportación a Excel y PDF segura y cabeceras de seguridad.
 

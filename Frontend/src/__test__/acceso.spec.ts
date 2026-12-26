@@ -153,6 +153,7 @@ describe('Espacio del equipo según el rol', () => {
       'Actividades',
       'Asistencia',
       'Galería',
+      'Noticias',
       'Contenido',
       'Donaciones',
       'Solicitudes',

@@ -74,6 +74,8 @@ class MediaAlbum(Base):
     schedule_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("schedules.id", ondelete="SET NULL")
     )
+    # Las fotos de una noticia (migración 008)
+    news_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("news.id", ondelete="SET NULL"))
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )

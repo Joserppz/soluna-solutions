@@ -3,10 +3,10 @@ import { ref, watch } from 'vue'
 
 import type { PublicAlbum, PublicAlbumSummary } from '../../api/types'
 import { useApi } from '../../composables/useApi'
-import { youtubeEmbedUrl, youtubeId } from '../../utils/media'
 import AppAlert from '../ui/AppAlert.vue'
 import AppModal from '../ui/AppModal.vue'
 import SkeletonBlock from '../ui/SkeletonBlock.vue'
+import MediaGrid from './MediaGrid.vue'
 
 /** Las fotos y videos de un álbum publicado (`GET /public/media/albums/{id}`). */
 const props = defineProps<{
@@ -34,18 +34,6 @@ watch(
   },
   { immediate: true },
 )
-
-/** Reproductor de YouTube del video, o null si no es de YouTube. */
-function embedOf(asset: PublicAlbum['assets'][number]): string | null {
-  if (asset.provider !== 'youtube') return null
-  const video = youtubeId(asset.url)
-  return video ? youtubeEmbedUrl(video) : null
-}
-
-/** Si una imagen no carga, queda el fondo y no el ícono roto. */
-function hideBroken(event: Event) {
-  ;(event.target as HTMLElement).style.visibility = 'hidden'
-}
 </script>
 
 <template>
@@ -62,45 +50,12 @@ function hideBroken(event: Event) {
     <div v-else-if="!detail" class="grid" aria-busy="true">
       <SkeletonBlock v-for="n in 6" :key="n" height="8rem" />
     </div>
-    <ul v-else class="grid" aria-label="Fotos y videos del álbum">
-      <li
-        v-for="(asset, index) in detail.assets"
-        :key="asset.id"
-        class="item"
-        :class="{ 'item--wide': embedOf(asset) }"
-      >
-        <iframe
-          v-if="embedOf(asset)"
-          :src="embedOf(asset)!"
-          :title="`Video ${index + 1} del álbum «${detail.title}»`"
-          loading="lazy"
-          allow="
-            accelerometer;
-            encrypted-media;
-            gyroscope;
-            picture-in-picture;
-            fullscreen;
-          "
-          referrerpolicy="strict-origin-when-cross-origin"
-          allowfullscreen
-        />
-        <video
-          v-else-if="asset.kind === 'video'"
-          :src="asset.url"
-          :poster="asset.thumbnailUrl ?? undefined"
-          controls
-          preload="none"
-        />
-        <a v-else :href="asset.url" target="_blank" rel="noopener">
-          <img
-            :src="asset.thumbnailUrl ?? asset.url"
-            :alt="`Foto del álbum «${detail.title}»`"
-            loading="lazy"
-            @error="hideBroken"
-          />
-        </a>
-      </li>
-    </ul>
+    <MediaGrid
+      v-else
+      :assets="detail.assets"
+      :title="detail.title"
+      label="Fotos y videos del álbum"
+    />
     <p class="note">
       Solo publicamos imágenes de quienes nos dieron su permiso.
     </p>
@@ -152,3 +107,5 @@ function hideBroken(event: Event) {
   color: var(--color-text-muted);
 }
 </style>
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem,
+1fr)); gap: var(--space-3); }

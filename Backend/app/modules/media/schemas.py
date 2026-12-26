@@ -18,12 +18,14 @@ class AlbumIn(CamelModel):
     title: str = Field(max_length=120)
     description: str = Field(default="", max_length=500)
     schedule_id: uuid.UUID | None = None
+    news_id: uuid.UUID | None = None
 
 
 class AlbumUpdate(CamelModel):
     title: str | None = Field(default=None, max_length=120)
     description: str | None = Field(default=None, max_length=500)
     schedule_id: uuid.UUID | None = None
+    news_id: uuid.UUID | None = None
 
 
 class AlbumPublish(CamelModel):
@@ -92,6 +94,7 @@ class AlbumSummaryOut(CamelModel):
     visibility: Visibility
     permissions_reviewed: bool
     schedule_id: uuid.UUID | None
+    news_id: uuid.UUID | None
     asset_count: int
     cover_url: str | None
     created_at: dt.datetime

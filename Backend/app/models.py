@@ -14,6 +14,7 @@ from app.modules.inquiries.models import Inquiry, InquiryNote
 from app.modules.institutional.models import InstitutionalSection
 from app.modules.inventory.models import InventoryItem, InventoryMovement
 from app.modules.media.models import MediaAlbum, MediaAsset, MediaPatientTag
+from app.modules.news.models import News
 from app.modules.patients.models import Patient, PatientContact
 from app.modules.schedules.models import Schedule
 from app.modules.users.models import Permission, Role, User
@@ -32,6 +33,7 @@ __all__ = [
     "MediaAlbum",
     "MediaAsset",
     "MediaPatientTag",
+    "News",
     "Patient",
     "PatientContact",
     "PatientDocument",

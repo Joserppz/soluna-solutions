@@ -27,6 +27,7 @@ from app.modules.media.models import (
     MediaPatientTag,
 )
 from app.modules.media.schemas import AlbumIn, AlbumUpdate, AssetIn, YouTubeVideoIn
+from app.modules.news import repository as news_repository
 from app.modules.patients.models import Patient
 from app.modules.schedules.service import get_schedule
 
@@ -104,13 +105,20 @@ def _validate(album: MediaAlbum) -> None:
         raise ValidationError("El título del álbum debe tener al menos 3 caracteres.")
 
 
+def _check_news(db: Session, news_id: uuid.UUID | None) -> None:
+    if news_id and news_repository.get(db, news_id) is None:
+        raise NotFound("Noticia no encontrada.")
+
+
 def create_album(db: Session, data: AlbumIn, current: CurrentUser) -> MediaAlbum:
     if data.schedule_id:
         get_schedule(db, data.schedule_id)
+    _check_news(db, data.news_id)
     album = MediaAlbum(
         title=data.title.strip(),
         description=data.description.strip(),
         schedule_id=data.schedule_id,
+        news_id=data.news_id,
         created_by=current.user.id,
     )
     _validate(album)
@@ -128,6 +136,7 @@ def update_album(
     changes = data.model_dump(exclude_unset=True)
     if changes.get("schedule_id"):
         get_schedule(db, changes["schedule_id"])
+    _check_news(db, changes.get("news_id"))
     if "title" in changes and changes["title"] is None:
         raise ValidationError("El álbum necesita un título.")
     for field, value in changes.items():

@@ -10,6 +10,7 @@ export type IconName =
   | 'attendance'
   | 'gallery'
   | 'content'
+  | 'news'
   | 'donations'
   | 'inquiries'
   | 'admin'
@@ -26,6 +27,13 @@ export type IconName =
 
 export /** Trazos de 24×24 (estilo de línea, puntas redondeadas). */
 const ICON_PATHS: Record<IconName, string[]> = {
+  news: [
+    'M5 5h11v14H6.5A1.5 1.5 0 0 1 5 17.5z',
+    'M16 9h3v8.5a1.5 1.5 0 0 1-3 0',
+    'M8 8.5h5',
+    'M8 12h5',
+    'M8 15.5h3',
+  ],
   summary: ['M4 4h7v7H4z', 'M13 4h7v4h-7z', 'M13 10h7v10h-7z', 'M4 13h7v7H4z'],
   patients: [
     'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',

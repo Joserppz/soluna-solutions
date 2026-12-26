@@ -65,6 +65,7 @@ def _summary_fields(album: MediaAlbum) -> dict:
         "visibility": album.visibility,
         "permissions_reviewed": album.permissions_reviewed,
         "schedule_id": album.schedule_id,
+        "news_id": album.news_id,
         "asset_count": len(album.assets),
         "cover_url": _cover(album),
         "created_at": album.created_at,
@@ -119,10 +120,11 @@ def list_albums(
     period: Range,
     visibility: Visibility | None = None,
     schedule_id: uuid.UUID | None = Query(default=None, alias="scheduleId"),
+    news_id: uuid.UUID | None = Query(default=None, alias="newsId"),
     current: CurrentUser = Depends(managers),
 ):
-    """Álbumes del filtro. Con scheduleId, los de esa actividad (sus fotos del encuentro)."""
-    albums = media_repository.list_albums(db, visibility, period, schedule_id)
+    """Álbumes del filtro. Con scheduleId o newsId, los de esa actividad o noticia."""
+    albums = media_repository.list_albums(db, visibility, period, schedule_id, news_id)
     log_query("Galería", _described(period, visibility), len(albums))
     return [AlbumSummaryOut(**_summary_fields(album)) for album in albums]
 

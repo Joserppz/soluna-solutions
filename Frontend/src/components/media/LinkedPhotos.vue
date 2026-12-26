@@ -1,20 +1,31 @@
 <script setup lang="ts">
 /**
- * Fotos del encuentro, dentro de la ventana de la actividad: se suben ahí mismo al
- * álbum de esa actividad. El álbum se crea solo con la primera foto o video, privado;
- * se revisa y se publica desde la galería, como cualquier otro.
+ * Fotos de una actividad o de una noticia, dentro de su ventana: se suben ahí mismo a
+ * su álbum. El álbum se crea solo con la primera foto o video, privado; se revisa y se
+ * publica desde la galería, como cualquier otro.
  */
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import type { AlbumOut, ScheduleOut } from '../../api/types'
+import type { AlbumOut } from '../../api/types'
 import { useApi } from '../../composables/useApi'
 import { assetCountLabel } from '../../utils/media'
-import { dayLabel } from '../../utils/ops'
-import AlbumUploader, { type UploadTarget } from '../media/AlbumUploader.vue'
 import AppAlert from '../ui/AppAlert.vue'
+import AlbumUploader, { type UploadTarget } from './AlbumUploader.vue'
 
-const props = defineProps<{ schedule: ScheduleOut }>()
+/** De quién son las fotos: una actividad o una noticia. */
+export type PhotoOwner = { scheduleId: string } | { newsId: string }
+
+const props = withDefaults(
+  defineProps<{
+    owner: PhotoOwner
+    /** Nombre del álbum si hay que crearlo (hasta 120 caracteres). */
+    albumTitle: string
+    heading?: string
+  }>(),
+  { heading: 'Fotos del encuentro' },
+)
+const emit = defineEmits<{ changed: [albumId: string] }>()
 
 const { api } = useApi()
 const album = ref<AlbumOut | null>(null)
@@ -32,44 +43,41 @@ const more = computed(() =>
   Math.max(0, (album.value?.assets.length ?? 0) - SHOWN),
 )
 
-/** Nombre del álbum: la actividad y su fecha (hasta 120 caracteres). */
-function albumTitle(schedule: ScheduleOut) {
-  const day = ` · ${dayLabel(schedule.date)}`
-  return schedule.title.slice(0, 120 - day.length).trim() + day
-}
+const ownerKey = computed(() => JSON.stringify(props.owner))
 
-async function load(scheduleId: string) {
+async function load(key: string) {
   loading.value = true
   failed.value = false
   try {
-    const [first] = await api.media.albums({ scheduleId })
+    const [first] = await api.media.albums({ ...props.owner })
     const detail = first ? await api.media.album(first.id) : null
-    if (props.schedule.id === scheduleId) album.value = detail
+    if (ownerKey.value === key) album.value = detail
   } catch {
-    if (props.schedule.id === scheduleId) failed.value = true
+    if (ownerKey.value === key) failed.value = true
   } finally {
-    if (props.schedule.id === scheduleId) loading.value = false
+    if (ownerKey.value === key) loading.value = false
   }
 }
 
 async function ensureAlbum(): Promise<UploadTarget> {
   if (album.value) return album.value
   album.value = await api.media.createAlbum({
-    title: albumTitle(props.schedule),
-    scheduleId: props.schedule.id,
+    title: props.albumTitle.slice(0, 120).trim(),
+    ...props.owner,
   })
   return album.value
 }
 
 async function refresh(albumId: string) {
   album.value = await api.media.album(albumId)
+  emit('changed', albumId)
 }
 
 watch(
-  () => props.schedule.id,
-  (id) => {
+  ownerKey,
+  (key) => {
     album.value = null
-    void load(id)
+    void load(key)
   },
   { immediate: true },
 )
@@ -83,7 +91,7 @@ function hideBroken(event: Event) {
 <template>
   <section class="photos" aria-labelledby="fotos-encuentro">
     <header class="photos__head">
-      <h3 id="fotos-encuentro">Fotos del encuentro</h3>
+      <h3 id="fotos-encuentro">{{ heading }}</h3>
       <small v-if="!loading && !failed">{{
         album ? count : 'Todavía no hay fotos'
       }}</small>

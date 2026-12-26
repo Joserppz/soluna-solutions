@@ -31,7 +31,8 @@ Administración puede cambiar los permisos de cada rol en **Administración → 
 | Donaciones y meta del sitio | ✅ | ✅ | ✅ | — | — |
 | Solicitudes del sitio | ✅ | ✅ | ✅ | — | — |
 | Galería | ✅ | ✅ | — | — | — |
-| Contenido del sitio | ✅ | ✅ | — | — | — |
+| Contenido del sitio y noticias | ✅ | ✅ | — | — | — |
+| Compartir fotos por WhatsApp | ✅ | — | — | — | — |
 | Descargar reportes (Excel o PDF) | ✅ | ✅ | ✅ | — | — |
 | Equipo, roles y registro de actividad | ✅ | — | — | — | — |
 
@@ -84,6 +85,7 @@ Una ficha no se borra: se marca como **inactiva** con su motivo y se puede react
 - **Ver el mes:** usa **Lista** o **Mes** y cambia de mes con ‹ y ›.
 - **Lo que ya pasó:** a la derecha están las actividades pasadas, con acceso a su asistencia.
 - **Descargar:** el botón ⤓, junto a Lista / Mes, baja las actividades de un rango de fechas.
+- **Fotos del encuentro:** al abrir una actividad, abajo a la derecha se suben sus fotos y videos ahí mismo. El álbum se crea solo con la primera foto, privado; se revisa y se publica desde **Galería**.
 
 ## 6. Asistencia
 
@@ -137,6 +139,7 @@ Son las personas que escribieron desde el sitio («Quiero participar», contacto
 - **Videos:** súbelos al canal de YouTube de ASPAR con visibilidad **«Oculto»** (no «Público» ni «Privado»). Copia el enlace (Compartir → Copiar enlace), pégalo en **Video de YouTube** y toca **Agregar video**. En el sitio se ve con el reproductor de YouTube.
 - Un video oculto lo puede ver cualquiera que tenga el enlace: sube solo videos de personas que dieron su permiso de uso de imagen.
 - Etiqueta a las personas que aparecen.
+- **Compartir por WhatsApp** (solo Administración): abre una foto y toca **Compartir por WhatsApp**. En el celular se elige el chat; en la computadora se abre WhatsApp con el enlace. No se puede si alguien etiquetado no dio su permiso de imagen.
 - Un álbum se publica en el sitio solo cuando sus permisos están revisados y todas las personas etiquetadas autorizaron el uso de su imagen.
 
 ## 11. Contenido del sitio
@@ -146,6 +149,14 @@ Son las personas que escribieron desde el sitio («Quiero participar», contacto
 - **Secciones:** edita los textos del sitio (quiénes somos, actividades, cómo participar, apoyo…), revisa la vista previa y publica.
 - **QR bancario:** se carga en la sección de donaciones.
 - **Redes sociales:** los enlaces del pie del sitio.
+- **Mapa:** en **Redes y contacto**, la **Dirección** muestra el mapa y el enlace «Cómo llegar» en el inicio del sitio. Si el mapa no marca bien el lugar, escribe en **Lugar en el mapa** las coordenadas de Google Maps (por ejemplo `-16.5100, -68.1250`).
+
+### Noticias
+
+- **+ Nueva noticia:** escribe el título y el texto y toca **Guardar borrador**. Nadie la ve todavía.
+- **Fotos y videos:** una vez guardada, súbelos en la misma ventana. Van a un álbum de la **Galería**, que se revisa y se publica como cualquier otro: las fotos se ven en la noticia solo cuando ese álbum está publicado.
+- **Publicar en el sitio:** la noticia aparece en **Noticias** del inicio, de la más nueva a la más antigua. **Quitar del sitio** la vuelve a borrador.
+- **Eliminar:** solo un borrador. Sus fotos quedan en la Galería.
 
 ## 12. Administración
 
