@@ -6,9 +6,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
-# Tamaño máximo por archivo (Cloudinary lo informa al terminar la subida)
+# Tamaño máximo por foto (Cloudinary lo informa al terminar la subida). El navegador
+# comprime cada foto antes de subirla, así que una foto normal pesa mucho menos.
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
-MAX_VIDEO_BYTES = 100 * 1024 * 1024
 
 
 class MediaPatientTag(Base):

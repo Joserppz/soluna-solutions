@@ -9,6 +9,8 @@ from pydantic import Field
 from app.core.schemas import CamelModel
 
 AssetKind = Literal["imagen", "video"]
+# Dónde está el archivo: las fotos en Cloudinary; los videos nuevos, en YouTube
+Provider = Literal["cloudinary", "youtube"]
 Visibility = Literal["privado", "publico"]
 
 
@@ -42,7 +44,7 @@ class UploadSignatureOut(CamelModel):
 
 
 class AssetIn(CamelModel):
-    """Lo que devolvió Cloudinary al terminar la subida."""
+    """Lo que devolvió Cloudinary al terminar la subida (solo fotos)."""
 
     public_id: str = Field(max_length=255)
     url: str = Field(max_length=500)
@@ -51,6 +53,12 @@ class AssetIn(CamelModel):
     width: int | None = Field(default=None, gt=0)
     height: int | None = Field(default=None, gt=0)
     size_bytes: int = Field(gt=0)
+
+
+class YouTubeVideoIn(CamelModel):
+    """Enlace de un video subido al canal de ASPAR como «Oculto»."""
+
+    url: str = Field(max_length=500)
 
 
 class TagsIn(CamelModel):
@@ -67,6 +75,7 @@ class TagOut(CamelModel):
 class AssetOut(CamelModel):
     id: uuid.UUID
     kind: AssetKind
+    provider: Provider
     url: str
     thumbnail_url: str | None
     width: int | None
@@ -104,6 +113,7 @@ class AlbumOut(AlbumSummaryOut):
 class PublicAssetOut(CamelModel):
     id: uuid.UUID
     kind: AssetKind
+    provider: Provider
     url: str
     thumbnail_url: str | None
     width: int | None

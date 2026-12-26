@@ -41,6 +41,7 @@ from app.modules.media.schemas import (
     TagsIn,
     UploadSignatureOut,
     Visibility,
+    YouTubeVideoIn,
 )
 from app.modules.users.models import MEDIA_MANAGE
 
@@ -74,6 +75,7 @@ def _asset_out(asset: MediaAsset, people) -> AssetOut:
     return AssetOut(
         id=asset.id,
         kind=asset.kind,
+        provider=asset.provider,
         url=asset.url,
         thumbnail_url=asset.thumbnail_url,
         width=asset.width,
@@ -203,7 +205,7 @@ def upload_signature(
     signer: MediaSigner = Depends(get_media_signer),
     current: CurrentUser = Depends(managers),
 ):
-    """Firma para subir un archivo directo a Cloudinary (JPG, PNG, WEBP o MP4)."""
+    """Firma para subir una foto directo a Cloudinary (JPG, PNG o WEBP)."""
     return UploadSignatureOut(**media_service.upload_signature(db, album_id, signer))
 
 
@@ -220,8 +222,28 @@ def add_asset(
     signer: MediaSigner = Depends(get_media_signer),
     current: CurrentUser = Depends(managers),
 ):
-    """Registra un archivo ya subido a Cloudinary. Un álbum publicado vuelve a revisión."""
+    """Registra una foto ya subida a Cloudinary. Un álbum publicado vuelve a revisión."""
     asset = media_service.add_asset(db, album_id, payload, signer, current)
+    return _asset_out(asset, {})
+
+
+@router.post(
+    "/albums/{album_id}/videos",
+    response_model=AssetOut,
+    response_model_by_alias=True,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_youtube_video(
+    album_id: uuid.UUID,
+    payload: YouTubeVideoIn,
+    db: DbSession,
+    current: CurrentUser = Depends(managers),
+):
+    """Agrega un video del canal de YouTube de ASPAR (subido como «Oculto») por su enlace.
+
+    Un álbum publicado vuelve a revisión.
+    """
+    asset = media_service.add_youtube_video(db, album_id, payload, current)
     return _asset_out(asset, {})
 
 
@@ -232,7 +254,8 @@ def remove_asset(
     signer: MediaSigner | None = Depends(get_optional_media_signer),
     current: CurrentUser = Depends(managers),
 ):
-    """Quita el archivo del álbum y lo borra de Cloudinary al confirmar."""
+    """Quita el archivo del álbum. Una foto se borra también de Cloudinary al confirmar;
+    un video de YouTube sigue en el canal de ASPAR."""
     media_service.remove_asset(db, asset_id, signer, current)
     return MessageResponse(message="Archivo quitado del álbum.")
 
@@ -297,6 +320,7 @@ def public_album(album_id: uuid.UUID, db: DbSession):
             PublicAssetOut(
                 id=a.id,
                 kind=a.kind,
+                provider=a.provider,
                 url=a.url,
                 thumbnail_url=a.thumbnail_url,
                 width=a.width,

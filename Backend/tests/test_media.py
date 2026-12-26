@@ -5,6 +5,7 @@ import hashlib
 import pytest
 from sqlalchemy import select
 
+from app.adapters import youtube
 from app.adapters.cloudinary import CloudinarySigner, signature
 from app.models import AuditLog, MediaAlbum
 from tests.conftest import requires_db
@@ -81,7 +82,7 @@ def test_parametros_de_subida_firmados_sin_exponer_el_secreto():
 
     # Cloudinary firma con SHA-1 (es su algoritmo, no una elección nuestra)
     expected = hashlib.sha1(
-        b"allowed_formats=jpg,jpeg,png,webp,mp4&folder=aspar/albums/x&timestamp=1700000000secreto",
+        b"allowed_formats=jpg,jpeg,png,webp&folder=aspar/albums/x&timestamp=1700000000secreto",
         usedforsecurity=False,
     ).hexdigest()
     assert params["signature"] == expected
@@ -89,6 +90,49 @@ def test_parametros_de_subida_firmados_sin_exponer_el_secreto():
     assert "secreto" not in str(params)
     assert signer.owns("https://res.cloudinary.com/aspar/image/upload/a.jpg")
     assert not signer.owns("https://res.cloudinary.com/otra/image/upload/a.jpg")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "https://youtube.com/watch?v=dQw4w9WgXcQ&t=42s&si=abc",
+        "https://m.youtube.com/watch?feature=share&v=dQw4w9WgXcQ",
+        "https://youtu.be/dQw4w9WgXcQ?si=compartido",
+        "youtu.be/dQw4w9WgXcQ",
+        "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+        "https://www.youtube.com/embed/dQw4w9WgXcQ",
+        "https://www.youtube.com/live/dQw4w9WgXcQ?feature=share",
+        "  https://www.youtube.com/watch?v=dQw4w9WgXcQ  ",
+    ],
+)
+def test_reconoce_los_enlaces_de_youtube(url):
+    assert youtube.video_id(url) == "dQw4w9WgXcQ"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "",
+        "https://www.youtube.com/",
+        "https://www.youtube.com/watch?v=corto",
+        "https://www.youtube.com/@asparbolivia",
+        "https://www.youtube.com/playlist?list=PL123",
+        "https://evil.com/watch?v=dQw4w9WgXcQ",
+        "https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ",
+        "javascript:alert(1)//youtu.be/dQw4w9WgXcQ",
+        "ftp://youtu.be/dQw4w9WgXcQ",
+    ],
+)
+def test_rechaza_lo_que_no_es_un_video_de_youtube(url):
+    assert youtube.video_id(url) is None
+
+
+def test_direcciones_del_video_de_youtube():
+    assert youtube.watch_url("dQw4w9WgXcQ") == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    assert youtube.thumbnail_url("dQw4w9WgXcQ") == (
+        "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+    )
 
 
 class RecordingSigner(CloudinarySigner):
@@ -218,6 +262,7 @@ class TestSubida:
             ),
             ({"url": "https://evil.com/a.jpg"}, 422, "Cloudinary de ASPAR"),
             ({"sizeBytes": 11 * 1024 * 1024}, 422, "10 MB"),
+            ({"kind": "video"}, 422, "enlace de YouTube"),
             ({"kind": "pdf"}, 422, None),
         ],
     )
@@ -250,6 +295,118 @@ class TestSubida:
         )
 
         assert again.status_code == 409
+
+
+@requires_db
+class TestVideosDeYouTube:
+    def test_agregar_un_video_por_su_enlace(self, client, auth_headers, db_session):
+        review = albums(db_session)["Crear con las manos"]
+
+        # Sin Cloudinary configurado: los videos no lo necesitan
+        response = client.post(
+            f"{URL}/albums/{review.id}/videos",
+            json={"url": "https://youtu.be/dQw4w9WgXcQ?si=x"},
+            headers=auth_headers("coordination"),
+        )
+
+        assert response.status_code == 201, response.text
+        body = response.json()
+        assert (body["kind"], body["provider"], body["sizeBytes"]) == ("video", "youtube", 0)
+        assert body["url"] == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        assert body["thumbnailUrl"] == "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+        log = db_session.scalars(
+            select(AuditLog).where(AuditLog.action == "Video de YouTube agregado")
+        ).one()
+        assert "dQw4w9WgXcQ" in log.detail
+
+    def test_enlace_que_no_es_de_youtube(self, client, auth_headers, db_session):
+        review = albums(db_session)["Crear con las manos"]
+
+        response = client.post(
+            f"{URL}/albums/{review.id}/videos",
+            json={"url": "https://vimeo.com/123"},
+            headers=auth_headers("coordination"),
+        )
+
+        assert response.status_code == 422
+        assert "no es de un video de YouTube" in response.json()["detail"]
+
+    def test_el_mismo_video_no_se_agrega_dos_veces_al_album(self, client, auth_headers, db_session):
+        headers = auth_headers("coordination")
+        found = albums(db_session)
+        review, other = found["Crear con las manos"], found["Encontrarnos en movimiento"]
+        url = f"{URL}/albums/{{}}/videos"
+        client.post(url.format(review.id), json={"url": "youtu.be/dQw4w9WgXcQ"}, headers=headers)
+
+        again = client.post(
+            url.format(review.id),
+            json={"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"},
+            headers=headers,
+        )
+        elsewhere = client.post(
+            url.format(other.id), json={"url": "youtu.be/dQw4w9WgXcQ"}, headers=headers
+        )
+
+        assert again.status_code == 409
+        assert elsewhere.status_code == 201
+
+    def test_un_video_en_un_album_publicado_lo_devuelve_a_revision(
+        self, client, auth_headers, db_session
+    ):
+        published = albums(db_session)["Encontrarnos en movimiento"]
+
+        client.post(
+            f"{URL}/albums/{published.id}/videos",
+            json={"url": "youtu.be/dQw4w9WgXcQ"},
+            headers=auth_headers("coordination"),
+        )
+
+        db_session.refresh(published)
+        assert published.visibility == "privado"
+        assert not published.permissions_reviewed
+
+    def test_quitar_un_video_no_llama_a_cloudinary(self, client, auth_headers, db_session, signer):
+        headers = auth_headers("coordination")
+        review = albums(db_session)["Crear con las manos"]
+        video = client.post(
+            f"{URL}/albums/{review.id}/videos",
+            json={"url": "youtu.be/dQw4w9WgXcQ"},
+            headers=headers,
+        ).json()
+
+        removed = client.delete(f"{URL}/assets/{video['id']}", headers=headers)
+
+        assert removed.status_code == 200
+        assert signer.destroyed == []
+
+    def test_el_sitio_muestra_el_video_con_su_proveedor(self, client, auth_headers, db_session):
+        published = albums(db_session)["Encontrarnos en movimiento"]
+        headers = auth_headers("coordination")
+        client.post(
+            f"{URL}/albums/{published.id}/videos",
+            json={"url": "youtu.be/dQw4w9WgXcQ"},
+            headers=headers,
+        )
+        client.post(
+            f"{URL}/albums/{published.id}/publish",
+            json={"permissionsReviewed": True},
+            headers=headers,
+        )
+
+        detail = client.get(f"/api/v1/public/media/albums/{published.id}").json()
+
+        assert {a["provider"] for a in detail["assets"]} >= {"youtube"}
+
+    def test_permisos(self, client, auth_headers, db_session):
+        review = albums(db_session)["Crear con las manos"]
+
+        response = client.post(
+            f"{URL}/albums/{review.id}/videos",
+            json={"url": "youtu.be/dQw4w9WgXcQ"},
+            headers=auth_headers("reception"),
+        )
+
+        assert response.status_code == 403
 
 
 @requires_db

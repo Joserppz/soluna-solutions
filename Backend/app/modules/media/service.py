@@ -12,6 +12,7 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.adapters import youtube
 from app.adapters.cloudinary import MediaSigner
 from app.core import clock
 from app.core.database import after_commit
@@ -21,12 +22,11 @@ from app.modules.auth.dependencies import CurrentUser
 from app.modules.media import repository as media_repository
 from app.modules.media.models import (
     MAX_IMAGE_BYTES,
-    MAX_VIDEO_BYTES,
     MediaAlbum,
     MediaAsset,
     MediaPatientTag,
 )
-from app.modules.media.schemas import AlbumIn, AlbumUpdate, AssetIn
+from app.modules.media.schemas import AlbumIn, AlbumUpdate, AssetIn, YouTubeVideoIn
 from app.modules.patients.models import Patient
 from app.modules.schedules.service import get_schedule
 
@@ -34,6 +34,7 @@ ALBUM_NOT_FOUND = "Álbum no encontrado."
 logger = logging.getLogger("aspar.media")
 ASSET_NOT_FOUND = "Foto o video no encontrado."
 ASSET_DUPLICATED = "Ese archivo ya está registrado en la galería."
+VIDEO_DUPLICATED = "Ese video ya está en este álbum."
 
 
 def folder(album: MediaAlbum) -> str:
@@ -145,11 +146,15 @@ def _destroy_remote(db: Session, assets: list[MediaAsset], signer: MediaSigner |
     Si la base revierte el cambio, los archivos siguen existiendo; si Cloudinary falla,
     after_commit lo deja en el log (el archivo queda huérfano, pero la galería no se rompe).
     Solo se borran archivos de la cuenta de ASPAR (los de demostración no se tocan).
+    Los videos de YouTube no se borran: siguen en el canal de ASPAR.
     """
-    remote = [(a.public_id, a.kind) for a in assets if signer is not None and signer.owns(a.url)]
-    if signer is None and assets:
+    cloudinary = [a for a in assets if a.provider == "cloudinary"]
+    remote = [
+        (a.public_id, a.kind) for a in cloudinary if signer is not None and signer.owns(a.url)
+    ]
+    if signer is None and cloudinary:
         logger.warning(
-            "Cloudinary no está configurado: %d archivo(s) quedan en la nube", len(assets)
+            "Cloudinary no está configurado: %d archivo(s) quedan en la nube", len(cloudinary)
         )
     for public_id, kind in remote:
         after_commit(db, lambda public_id=public_id, kind=kind: signer.destroy(public_id, kind))
@@ -175,14 +180,15 @@ def add_asset(
     db: Session, album_id: uuid.UUID, data: AssetIn, signer: MediaSigner, current: CurrentUser
 ) -> MediaAsset:
     album = get_album(db, album_id)
+    if data.kind != "imagen":
+        raise ValidationError("Los videos se agregan con su enlace de YouTube.")
     if not data.public_id.startswith(folder(album) + "/"):
         raise ValidationError("El archivo no se subió a la carpeta de este álbum.")
     for url in (data.url, data.thumbnail_url):
         if url is not None and not signer.owns(url):
             raise ValidationError("El archivo debe estar en la cuenta de Cloudinary de ASPAR.")
-    limit = MAX_IMAGE_BYTES if data.kind == "imagen" else MAX_VIDEO_BYTES
-    if data.size_bytes > limit:
-        raise ValidationError(f"El archivo supera el máximo de {limit // (1024 * 1024)} MB.")
+    if data.size_bytes > MAX_IMAGE_BYTES:
+        raise ValidationError(f"La foto supera el máximo de {MAX_IMAGE_BYTES // (1024 * 1024)} MB.")
     if media_repository.asset_by_public_id(db, data.public_id) is not None:
         raise Conflict(ASSET_DUPLICATED)
     asset = MediaAsset(
@@ -204,6 +210,42 @@ def add_asset(
     except IntegrityError as exc:
         raise Conflict(ASSET_DUPLICATED) from exc
     _back_to_review(db, current, album, "se agregó un archivo")
+    db.flush()
+    return asset
+
+
+def add_youtube_video(
+    db: Session, album_id: uuid.UUID, data: YouTubeVideoIn, current: CurrentUser
+) -> MediaAsset:
+    """Agrega un video del canal de ASPAR por su enlace. No hace falta Cloudinary."""
+    album = get_album(db, album_id)
+    video = youtube.video_id(data.url)
+    if video is None:
+        raise ValidationError(
+            "Ese enlace no es de un video de YouTube. Cópialo con «Compartir» en YouTube."
+        )
+    # El mismo video puede estar en dos álbumes; el identificador lleva el álbum
+    key = f"{youtube.public_id(video)}:{album.id}"
+    if media_repository.asset_by_public_id(db, key) is not None:
+        raise Conflict(VIDEO_DUPLICATED)
+    asset = MediaAsset(
+        album_id=album.id,
+        kind="video",
+        provider="youtube",
+        public_id=key,
+        url=youtube.watch_url(video),
+        thumbnail_url=youtube.thumbnail_url(video),
+        size_bytes=0,
+        uploaded_by=current.user.id,
+        uploaded_at=clock.now(),
+    )
+    album.assets.append(asset)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        raise Conflict(VIDEO_DUPLICATED) from exc
+    _audit(db, current, album, "Video de YouTube agregado", extra=f": {video}")
+    _back_to_review(db, current, album, "se agregó un video")
     db.flush()
     return asset
 

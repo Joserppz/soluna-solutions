@@ -16,8 +16,9 @@ import httpx
 from app.core.config import settings
 from app.core.errors import ServiceUnavailable
 
-# Formatos de la galería (diseño pág. 13): JPG, PNG, WEBP o MP4
-ALLOWED_FORMATS = "jpg,jpeg,png,webp,mp4"
+# Solo fotos: JPG, PNG o WEBP. Los videos van a YouTube (migración 007), porque el plan
+# gratuito de Cloudinary no alcanza para ellos.
+ALLOWED_FORMATS = "jpg,jpeg,png,webp"
 RESOURCE_TYPES = {"imagen": "image", "video": "video"}
 
 logger = logging.getLogger("aspar.cloudinary")
