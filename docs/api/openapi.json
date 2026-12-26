@@ -9785,6 +9785,7 @@
     },
     "/api/v1/media/albums": {
       "get": {
+        "description": "Álbumes del filtro. Con scheduleId, los de esa actividad (sus fotos del encuentro).",
         "operationId": "list_albums_api_v1_media_albums_get",
         "parameters": [
           {
@@ -9805,6 +9806,23 @@
                 }
               ],
               "title": "Visibility"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scheduleId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scheduleid"
             }
           },
           {

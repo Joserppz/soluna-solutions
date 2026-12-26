@@ -24,6 +24,7 @@ import AppModal from '../ui/AppModal.vue'
 import FormField from '../ui/FormField.vue'
 import StatusBadge from '../ui/StatusBadge.vue'
 import DatePicker from '../ui/DatePicker.vue'
+import ActivityPhotos from './ActivityPhotos.vue'
 
 /** Categorías de la API (las mismas que la agenda pública). */
 const CATEGORIES: { value: ScheduleIn['category']; label: string }[] = [
@@ -53,6 +54,8 @@ const { api, session } = useApi()
 const toast = useToast()
 
 const canEdit = computed(() => session.can('schedules:manage'))
+/** Las fotos del encuentro se suben ahí mismo, si la persona maneja la galería. */
+const canPhotos = computed(() => session.can('media:manage'))
 
 type Draft = {
   title: string
@@ -522,6 +525,8 @@ async function cancel() {
           >
             Cancelar la actividad con un aviso…
           </button>
+
+          <ActivityPhotos v-if="!isNew && canPhotos" :schedule="schedule!" />
         </aside>
       </div>
     </div>

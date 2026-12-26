@@ -310,6 +310,23 @@ export function socialLinks(content: SiteContent) {
     .filter((network) => network.url.startsWith('https://'))
 }
 
+/**
+ * Dónde se encuentra ASPAR, para el mapa del inicio: lo que se escribió en «Lugar en el
+ * mapa» o, si está vacío, la dirección. Sin ninguno de los dos no se muestra el mapa.
+ * El mapa es el de Google Maps sin clave de API; «Cómo llegar» abre la ruta en la app.
+ */
+export function mapLocation(content: SiteContent) {
+  const address = text(content, 'redes_contacto', 'direccion')
+  const query = text(content, 'redes_contacto', 'mapa', address)
+  if (!query) return null
+  const q = encodeURIComponent(query)
+  return {
+    address: address || query,
+    embedUrl: `https://maps.google.com/maps?q=${q}&z=16&output=embed`,
+    directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${q}`,
+  }
+}
+
 /** WhatsApp y correo (publicados o los oficiales), teléfono y dirección. */
 export function contactLines(content: SiteContent) {
   const whatsapp = whatsappContact(content)

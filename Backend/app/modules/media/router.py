@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import Response
 
 from app.adapters.cloudinary import MediaSigner, get_media_signer, get_optional_media_signer
@@ -118,9 +118,11 @@ def list_albums(
     db: DbSession,
     period: Range,
     visibility: Visibility | None = None,
+    schedule_id: uuid.UUID | None = Query(default=None, alias="scheduleId"),
     current: CurrentUser = Depends(managers),
 ):
-    albums = media_repository.list_albums(db, visibility, period)
+    """Álbumes del filtro. Con scheduleId, los de esa actividad (sus fotos del encuentro)."""
+    albums = media_repository.list_albums(db, visibility, period, schedule_id)
     log_query("Galería", _described(period, visibility), len(albums))
     return [AlbumSummaryOut(**_summary_fields(album)) for album in albums]
 

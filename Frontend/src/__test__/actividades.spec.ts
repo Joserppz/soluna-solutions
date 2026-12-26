@@ -107,6 +107,7 @@ function fakeApi(session = { body: ADMIN_SESSION }) {
     'GET /auth/me': session,
     'GET /dashboard/summary': { body: DASHBOARD },
     'GET /schedules': (call) => list(call),
+    'GET /media/albums': { body: [] },
   })
 }
 
@@ -227,6 +228,87 @@ describe('Actividades', () => {
     expect(body().text()).toContain('Así se verá en el sitio')
     expect(body().text()).toContain('Sábado, 7 de noviembre · 10:00 – 11:30')
     expect(body().text()).toContain('Publicada en el sitio')
+  })
+
+  it('sube las fotos del encuentro ahí mismo: el álbum se crea con la primera', async () => {
+    const fake = fakeApi()
+    const album = {
+      id: 'alb-9',
+      title: 'Movimiento en compañía · Sábado, 7 de noviembre',
+      description: '',
+      visibility: 'privado',
+      permissionsReviewed: false,
+      scheduleId: 's-1',
+      assetCount: 0,
+      coverUrl: null,
+      createdAt: '2026-11-07T15:00:00Z',
+      reviewedAt: null,
+      assets: [],
+      warnings: [],
+    }
+    const video = {
+      id: 'as-1',
+      kind: 'video',
+      provider: 'youtube',
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+      width: null,
+      height: null,
+      sizeBytes: 0,
+      uploadedAt: '2026-11-07T15:00:00Z',
+      tags: [],
+    }
+    fake.on('POST /media/albums', { status: 201, body: album })
+    fake.on('POST /media/albums/alb-9/videos', { status: 201, body: video })
+    fake.on('GET /media/albums/alb-9', {
+      body: { ...album, assetCount: 1, assets: [video] },
+    })
+    const { wrapper } = await mountApp(PATH, fake)
+    await wrapper.findAll('.row')[0]!.trigger('click')
+    await settle()
+
+    const photos = body().get('[aria-labelledby="fotos-encuentro"]')
+    expect(fake.callsTo('GET /media/albums')[0]!.query.get('scheduleId')).toBe(
+      's-1',
+    )
+    expect(photos.text()).toContain('Todavía no hay fotos')
+
+    await photos.get('form input').setValue('https://youtu.be/dQw4w9WgXcQ')
+    await photos.get('form').trigger('submit')
+    await settle()
+
+    expect(lastBody(fake, 'POST /media/albums')).toEqual({
+      title: 'Movimiento en compañía · Sábado, 7 de noviembre',
+      scheduleId: 's-1',
+    })
+    expect(fake.callsTo('POST /media/albums/alb-9/videos')).toHaveLength(1)
+    expect(photos.text()).toContain('1 video')
+    expect(photos.text()).toContain(
+      'Privadas: se revisan los permisos y se publican desde la galería.',
+    )
+    expect(photos.get('a').attributes('href')).toBe(
+      '/equipo/galeria?album=alb-9',
+    )
+  })
+
+  it('sin permiso de galería no se ofrecen las fotos del encuentro', async () => {
+    const fake = fakeApi({
+      body: {
+        ...ADMIN_SESSION,
+        permissions: ADMIN_SESSION.permissions.filter(
+          (permission) => permission !== 'media:manage',
+        ),
+      },
+    })
+    const { wrapper } = await mountApp(PATH, fake)
+    await wrapper.findAll('.row')[0]!.trigger('click')
+    await settle()
+
+    expect(body().text()).toContain('Así se verá en el sitio')
+    expect(body().find('[aria-labelledby="fotos-encuentro"]').exists()).toBe(
+      false,
+    )
+    expect(fake.callsTo('GET /media/albums')).toHaveLength(0)
   })
 
   it('valida antes de guardar: título, horas y descripción', async () => {

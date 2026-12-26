@@ -863,7 +863,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** List Albums */
+    /**
+     * List Albums
+     * @description Álbumes del filtro. Con scheduleId, los de esa actividad (sus fotos del encuentro).
+     */
     get: operations['list_albums_api_v1_media_albums_get']
     put?: never
     /** Create Album */
@@ -6242,6 +6245,7 @@ export interface operations {
     parameters: {
       query?: {
         visibility?: ('privado' | 'publico') | null
+        scheduleId?: string | null
         /** @description Primer día incluido (AAAA-MM-DD) */
         from?: string | null
         /** @description Último día incluido (AAAA-MM-DD) */

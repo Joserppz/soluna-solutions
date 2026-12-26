@@ -243,6 +243,39 @@ function field(
 }
 
 describe('Inicio del sitio público', () => {
+  it('sin dirección no muestra el mapa; con ella, el mapa y cómo llegar', async () => {
+    const empty = await mountApp('/', fakeSite())
+    expect(empty.wrapper.find('#ubicacion').exists()).toBe(false)
+
+    const withPlace = CONTENT.map((section) =>
+      section.key === 'redes_contacto'
+        ? {
+            ...section,
+            content: {
+              ...section.content,
+              direccion: 'Calle Ecuador 2523, Sopocachi',
+              mapa: '-16.5100, -68.1250',
+            },
+          }
+        : section,
+    )
+    document.body.innerHTML = ''
+    resetSiteContent()
+    const { wrapper } = await mountApp(
+      '/',
+      fakeSite({ 'GET /public/content': { body: withPlace } }),
+    )
+
+    const place = wrapper.get('#ubicacion')
+    expect(place.text()).toContain('Calle Ecuador 2523, Sopocachi')
+    expect(place.get('iframe').attributes('src')).toBe(
+      'https://maps.google.com/maps?q=-16.5100%2C%20-68.1250&z=16&output=embed',
+    )
+    expect(place.get('a').attributes('href')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=-16.5100%2C%20-68.1250',
+    )
+  })
+
   it('muestra lo publicado: portada, misión y visión, próximo encuentro y redes', async () => {
     const fake = fakeSite()
     const { wrapper } = await mountApp('/', fake)

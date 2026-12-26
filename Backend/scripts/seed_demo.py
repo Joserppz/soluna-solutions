@@ -668,6 +668,7 @@ def _content(db: Session, coordinator: User) -> str:
             "telefono": "",
             "correo": "asparlapaz@gmail.com",
             "direccion": "",
+            "mapa": "",
         },
     }
     for key, content in texts.items():

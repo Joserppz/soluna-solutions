@@ -208,6 +208,24 @@ class TestAlbumes:
         assert deleted.status_code == 200
         assert client.get(f"{URL}/albums/{album['id']}", headers=headers).status_code == 404
 
+    def test_albumes_de_una_actividad(self, client, auth_headers, db_session):
+        from app.models import Schedule
+
+        headers = auth_headers("coordination")
+        schedule = db_session.scalars(select(Schedule)).first()
+        created = client.post(
+            f"{URL}/albums",
+            json={"title": "Fotos del encuentro", "scheduleId": str(schedule.id)},
+            headers=headers,
+        ).json()
+
+        listed = client.get(
+            f"{URL}/albums", params={"scheduleId": str(schedule.id)}, headers=headers
+        ).json()
+
+        assert [a["id"] for a in listed] == [created["id"]]
+        assert listed[0]["scheduleId"] == str(schedule.id)
+
     def test_permisos(self, client, auth_headers):
         assert client.get(f"{URL}/albums", headers=auth_headers("reception")).status_code == 403
         assert client.get(f"{URL}/albums", headers=auth_headers("volunteer")).status_code == 403

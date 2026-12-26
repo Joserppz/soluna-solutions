@@ -90,6 +90,17 @@ class RedesContactoContent(_Content):
     telefono: str = Field(default="", max_length=20)
     correo: str = Field(default="", max_length=150)
     direccion: str = Field(default="", max_length=300)
+    # Lo que se busca en el mapa del sitio: la dirección completa o coordenadas
+    # («-16.4950, -68.1336»). Vacío: se usa la dirección.
+    mapa: str = Field(default="", max_length=200)
+
+    @field_validator("mapa")
+    @classmethod
+    def one_line(cls, value: str) -> str:
+        value = value.strip()
+        if "\n" in value or "\r" in value:
+            raise ValueError("El lugar en el mapa va en una sola línea.")
+        return value
 
     @field_validator("facebook", "instagram", "tiktok")
     @classmethod

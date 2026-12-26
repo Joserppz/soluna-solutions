@@ -40,6 +40,7 @@ import {
   canJoin,
   isContactKind,
   joinSteps,
+  mapLocation,
   nextActivity,
   questions,
   splitTitle,
@@ -110,6 +111,7 @@ const joinLead = computed(() =>
   text(content.value, 'como_participar', 'texto', SITE_DEFAULTS.joinLead),
 )
 const steps = computed(() => joinSteps(content.value))
+const place = computed(() => mapLocation(content.value))
 const faq = computed(() => questions(content.value))
 const faqTitle = computed(() =>
   text(content.value, 'preguntas_frecuentes', 'titulo', SITE_DEFAULTS.faqTitle),
@@ -611,6 +613,33 @@ onMounted(() => {
           <SiteLink :to="{ name: 'apoyar' }">Hacer un aporte →</SiteLink>
         </li>
       </ul>
+    </section>
+
+    <section
+      v-if="place"
+      id="ubicacion"
+      class="band place"
+      aria-labelledby="titulo-ubicacion"
+    >
+      <div class="place__text">
+        <span class="eyebrow">Dónde nos encontramos</span>
+        <h2 id="titulo-ubicacion">Te esperamos cada sábado.</h2>
+        <p class="lead">{{ place.address }}</p>
+        <a
+          class="place__link"
+          :href="place.directionsUrl"
+          target="_blank"
+          rel="noopener"
+          >Cómo llegar →</a
+        >
+      </div>
+      <iframe
+        class="place__map"
+        :src="place.embedUrl"
+        :title="`Mapa: ${place.address}`"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+      />
     </section>
 
     <section
@@ -1322,6 +1351,38 @@ onMounted(() => {
 }
 
 /* Contacto */
+.place {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.place__text {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.place__link {
+  font-weight: 600;
+  color: var(--aspar-guindo);
+}
+
+.place__map {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+@media (max-width: 860px) {
+  .place {
+    grid-template-columns: 1fr;
+  }
+}
+
 .contact {
   display: grid;
   grid-template-columns: 0.9fr 1.1fr;

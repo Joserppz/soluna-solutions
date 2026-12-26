@@ -103,6 +103,7 @@ def test_preguntas_frecuentes_y_pasos(client, auth_headers):
         ("mision_vision", {"campoInventado": "x"}, "campoInventado"),
         ("donaciones", {"qrUrl": "http://inseguro.com/qr.png"}, "https://"),
         ("redes_contacto", {"whatsapp": "+591 7000"}, "solo dígitos"),
+        ("redes_contacto", {"mapa": "Calle 1\nLa Paz"}, "una sola línea"),
         ("preguntas_frecuentes", {"preguntas": [{"pregunta": "¿?"}]}, "preguntas"),
     ],
 )

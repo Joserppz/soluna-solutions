@@ -9,13 +9,18 @@ from app.modules.patients.models import Patient
 
 
 def list_albums(
-    db: Session, visibility: str | None = None, period: DateRange | None = None
+    db: Session,
+    visibility: str | None = None,
+    period: DateRange | None = None,
+    schedule_id: uuid.UUID | None = None,
 ) -> list[MediaAlbum]:
     """Álbumes, del más nuevo al más antiguo; el rango de fechas es por fecha de creación."""
     query = select(MediaAlbum).order_by(MediaAlbum.created_at.desc(), MediaAlbum.id)
     query = filter_range(query, MediaAlbum.created_at, period)
     if visibility:
         query = query.where(MediaAlbum.visibility == visibility)
+    if schedule_id:
+        query = query.where(MediaAlbum.schedule_id == schedule_id)
     return list(db.scalars(query))
 
 

@@ -116,6 +116,14 @@ export const SECTION_FIELDS: Record<string, FieldDef[]> = {
       max: 300,
       half: true,
     },
+    {
+      key: 'mapa',
+      label: 'Lugar en el mapa (si la dirección no basta)',
+      kind: 'text',
+      max: 200,
+      placeholder:
+        'Dirección completa o coordenadas de Google Maps, por ejemplo -16.4950, -68.1336',
+    },
   ],
 }
 
