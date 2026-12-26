@@ -171,6 +171,7 @@ function fakeSite(overrides: Record<string, unknown> = {}) {
           {
             id: 'as-1',
             kind: 'image',
+            provider: 'cloudinary',
             url: 'https://res.cloudinary.com/demo/image/upload/a.jpg',
             thumbnailUrl: null,
             width: 800,
@@ -179,10 +180,20 @@ function fakeSite(overrides: Record<string, unknown> = {}) {
           {
             id: 'as-2',
             kind: 'video',
+            provider: 'cloudinary',
             url: 'https://res.cloudinary.com/demo/video/upload/b.mp4',
             thumbnailUrl: null,
             width: 800,
             height: 600,
+          },
+          {
+            id: 'as-3',
+            kind: 'video',
+            provider: 'youtube',
+            url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+            width: null,
+            height: null,
           },
         ],
       },
@@ -409,6 +420,10 @@ describe('Inicio del sitio público', () => {
     const dialog = body().get('[role="dialog"]')
     expect(dialog.findAll('img')).toHaveLength(1)
     expect(dialog.findAll('video')).toHaveLength(1)
+    // El video de YouTube se ve con su reproductor, sin cookies de seguimiento
+    expect(dialog.get('iframe').attributes('src')).toBe(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0',
+    )
     await dialog.get('img').trigger('error')
     expect((dialog.get('img').element as HTMLElement).style.visibility).toBe(
       'hidden',

@@ -108,6 +108,7 @@ import type {
   SocialLinksIn,
   TokenRequest,
   UploadSignature,
+  YouTubeVideoIn,
   UserApprove,
   UserCreate,
   UserCreated,
@@ -416,6 +417,9 @@ export function createEndpoints(http: HttpClient) {
         ),
       addAsset: (albumId: string, body: AssetIn) =>
         http.post<AssetOut>(`/media/albums/${id(albumId)}/assets`, { body }),
+      /** Video del canal de YouTube de ASPAR (subido como «Oculto»), por su enlace. */
+      addYoutubeVideo: (albumId: string, body: YouTubeVideoIn) =>
+        http.post<AssetOut>(`/media/albums/${id(albumId)}/videos`, { body }),
       removeAsset: (assetId: string) =>
         http.delete<MessageResponse>(`/media/assets/${id(assetId)}`),
       setTags: (assetId: string, patientIds: string[]) =>

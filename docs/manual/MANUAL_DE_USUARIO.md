@@ -133,7 +133,9 @@ Son las personas que escribieron desde el sitio («Quiero participar», contacto
 
 ![Galería](img/11-galeria.webp)
 
-- Crea un álbum (puede ir ligado a una actividad) y sube fotos y videos.
+- Crea un álbum (puede ir ligado a una actividad) y sube las fotos: arrástralas o elige hasta 10 por vez. Se achican solas antes de subirse, para ocupar menos espacio, y se les quita la ubicación GPS del celular.
+- **Videos:** súbelos al canal de YouTube de ASPAR con visibilidad **«Oculto»** (no «Público» ni «Privado»). Copia el enlace (Compartir → Copiar enlace), pégalo en **Video de YouTube** y toca **Agregar video**. En el sitio se ve con el reproductor de YouTube.
+- Un video oculto lo puede ver cualquiera que tenga el enlace: sube solo videos de personas que dieron su permiso de uso de imagen.
 - Etiqueta a las personas que aparecen.
 - Un álbum se publica en el sitio solo cuando sus permisos están revisados y todas las personas etiquetadas autorizaron el uso de su imagen.
 

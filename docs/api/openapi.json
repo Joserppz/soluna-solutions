@@ -358,7 +358,7 @@
         "type": "object"
       },
       "AssetIn": {
-        "description": "Lo que devolvió Cloudinary al terminar la subida.",
+        "description": "Lo que devolvió Cloudinary al terminar la subida (solo fotos).",
         "properties": {
           "height": {
             "anyOf": [
@@ -455,6 +455,14 @@
             "title": "Kind",
             "type": "string"
           },
+          "provider": {
+            "enum": [
+              "cloudinary",
+              "youtube"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
           "sizeBytes": {
             "title": "Sizebytes",
             "type": "integer"
@@ -501,6 +509,7 @@
         "required": [
           "id",
           "kind",
+          "provider",
           "url",
           "thumbnailUrl",
           "width",
@@ -4674,6 +4683,14 @@
             "title": "Kind",
             "type": "string"
           },
+          "provider": {
+            "enum": [
+              "cloudinary",
+              "youtube"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
           "thumbnailUrl": {
             "anyOf": [
               {
@@ -4704,6 +4721,7 @@
         "required": [
           "id",
           "kind",
+          "provider",
           "url",
           "thumbnailUrl",
           "width",
@@ -6542,6 +6560,21 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "YouTubeVideoIn": {
+        "description": "Enlace de un video subido al canal de ASPAR como «Oculto».",
+        "properties": {
+          "url": {
+            "maxLength": 500,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "YouTubeVideoIn",
         "type": "object"
       }
     }
@@ -10126,7 +10159,7 @@
     },
     "/api/v1/media/albums/{album_id}/assets": {
       "post": {
-        "description": "Registra un archivo ya subido a Cloudinary. Un álbum publicado vuelve a revisión.",
+        "description": "Registra una foto ya subida a Cloudinary. Un álbum publicado vuelve a revisión.",
         "operationId": "add_asset_api_v1_media_albums__album_id__assets_post",
         "parameters": [
           {
@@ -10277,7 +10310,7 @@
     },
     "/api/v1/media/albums/{album_id}/upload-signature": {
       "post": {
-        "description": "Firma para subir un archivo directo a Cloudinary (JPG, PNG, WEBP o MP4).",
+        "description": "Firma para subir una foto directo a Cloudinary (JPG, PNG o WEBP).",
         "operationId": "upload_signature_api_v1_media_albums__album_id__upload_signature_post",
         "parameters": [
           {
@@ -10319,9 +10352,63 @@
         ]
       }
     },
+    "/api/v1/media/albums/{album_id}/videos": {
+      "post": {
+        "description": "Agrega un video del canal de YouTube de ASPAR (subido como «Oculto») por su enlace.\n\nUn álbum publicado vuelve a revisión.",
+        "operationId": "add_youtube_video_api_v1_media_albums__album_id__videos_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "album_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Album Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YouTubeVideoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Youtube Video",
+        "tags": [
+          "Galería y contenido"
+        ]
+      }
+    },
     "/api/v1/media/assets/{asset_id}": {
       "delete": {
-        "description": "Quita el archivo del álbum y lo borra de Cloudinary al confirmar.",
+        "description": "Quita el archivo del álbum. Una foto se borra también de Cloudinary al confirmar;\nun video de YouTube sigue en el canal de ASPAR.",
         "operationId": "remove_asset_api_v1_media_assets__asset_id__delete",
         "parameters": [
           {

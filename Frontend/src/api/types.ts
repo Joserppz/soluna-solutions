@@ -132,6 +132,7 @@ export type AlbumPublish = Schemas['AlbumPublish']
 export type AssetIn = Schemas['AssetIn']
 export type AssetOut = Schemas['AssetOut']
 export type UploadSignature = Schemas['UploadSignatureOut']
+export type YouTubeVideoIn = Schemas['YouTubeVideoIn']
 export type PublicAlbum = Schemas['PublicAlbumOut']
 export type PublicAlbumSummary = Schemas['PublicAlbumSummaryOut']
 

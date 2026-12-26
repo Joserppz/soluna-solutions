@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 
 import type { PublicAlbum, PublicAlbumSummary } from '../../api/types'
 import { useApi } from '../../composables/useApi'
+import { youtubeEmbedUrl, youtubeId } from '../../utils/media'
 import AppAlert from '../ui/AppAlert.vue'
 import AppModal from '../ui/AppModal.vue'
 import SkeletonBlock from '../ui/SkeletonBlock.vue'
@@ -34,6 +35,13 @@ watch(
   { immediate: true },
 )
 
+/** Reproductor de YouTube del video, o null si no es de YouTube. */
+function embedOf(asset: PublicAlbum['assets'][number]): string | null {
+  if (asset.provider !== 'youtube') return null
+  const video = youtubeId(asset.url)
+  return video ? youtubeEmbedUrl(video) : null
+}
+
 /** Si una imagen no carga, queda el fondo y no el ícono roto. */
 function hideBroken(event: Event) {
   ;(event.target as HTMLElement).style.visibility = 'hidden'
@@ -55,9 +63,29 @@ function hideBroken(event: Event) {
       <SkeletonBlock v-for="n in 6" :key="n" height="8rem" />
     </div>
     <ul v-else class="grid" aria-label="Fotos y videos del álbum">
-      <li v-for="asset in detail.assets" :key="asset.id" class="item">
+      <li
+        v-for="(asset, index) in detail.assets"
+        :key="asset.id"
+        class="item"
+        :class="{ 'item--wide': embedOf(asset) }"
+      >
+        <iframe
+          v-if="embedOf(asset)"
+          :src="embedOf(asset)!"
+          :title="`Video ${index + 1} del álbum «${detail.title}»`"
+          loading="lazy"
+          allow="
+            accelerometer;
+            encrypted-media;
+            gyroscope;
+            picture-in-picture;
+            fullscreen;
+          "
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        />
         <video
-          v-if="asset.kind === 'video'"
+          v-else-if="asset.kind === 'video'"
           :src="asset.url"
           :poster="asset.thumbnailUrl ?? undefined"
           controls
@@ -94,6 +122,19 @@ function hideBroken(event: Event) {
   aspect-ratio: 4 / 3;
   border-radius: var(--radius-md);
   background: var(--color-surface-sunken);
+}
+
+/* Un video de YouTube ocupa dos columnas para que se vea bien */
+.item--wide {
+  grid-column: span 2;
+  aspect-ratio: 16 / 9;
+}
+
+.item iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
 .item a,

@@ -930,7 +930,7 @@ export interface paths {
     put?: never
     /**
      * Add Asset
-     * @description Registra un archivo ya subido a Cloudinary. Un álbum publicado vuelve a revisión.
+     * @description Registra una foto ya subida a Cloudinary. Un álbum publicado vuelve a revisión.
      */
     post: operations['add_asset_api_v1_media_albums__album_id__assets_post']
     delete?: never
@@ -987,9 +987,31 @@ export interface paths {
     put?: never
     /**
      * Upload Signature
-     * @description Firma para subir un archivo directo a Cloudinary (JPG, PNG, WEBP o MP4).
+     * @description Firma para subir una foto directo a Cloudinary (JPG, PNG o WEBP).
      */
     post: operations['upload_signature_api_v1_media_albums__album_id__upload_signature_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/media/albums/{album_id}/videos': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Add Youtube Video
+     * @description Agrega un video del canal de YouTube de ASPAR (subido como «Oculto») por su enlace.
+     *
+     *     Un álbum publicado vuelve a revisión.
+     */
+    post: operations['add_youtube_video_api_v1_media_albums__album_id__videos_post']
     delete?: never
     options?: never
     head?: never
@@ -1008,7 +1030,8 @@ export interface paths {
     post?: never
     /**
      * Remove Asset
-     * @description Quita el archivo del álbum y lo borra de Cloudinary al confirmar.
+     * @description Quita el archivo del álbum. Una foto se borra también de Cloudinary al confirmar;
+     *     un video de YouTube sigue en el canal de ASPAR.
      */
     delete: operations['remove_asset_api_v1_media_assets__asset_id__delete']
     options?: never
@@ -2040,7 +2063,7 @@ export interface components {
     }
     /**
      * AssetIn
-     * @description Lo que devolvió Cloudinary al terminar la subida.
+     * @description Lo que devolvió Cloudinary al terminar la subida (solo fotos).
      */
     AssetIn: {
       /** Height */
@@ -2075,6 +2098,11 @@ export interface components {
        * @enum {string}
        */
       kind: 'imagen' | 'video'
+      /**
+       * Provider
+       * @enum {string}
+       */
+      provider: 'cloudinary' | 'youtube'
       /** Sizebytes */
       sizeBytes: number
       /** Tags */
@@ -3753,6 +3781,11 @@ export interface components {
        * @enum {string}
        */
       kind: 'imagen' | 'video'
+      /**
+       * Provider
+       * @enum {string}
+       */
+      provider: 'cloudinary' | 'youtube'
       /** Thumbnailurl */
       thumbnailUrl: string | null
       /** Url */
@@ -4529,6 +4562,14 @@ export interface components {
       msg: string
       /** Error Type */
       type: string
+    }
+    /**
+     * YouTubeVideoIn
+     * @description Enlace de un video subido al canal de ASPAR como «Oculto».
+     */
+    YouTubeVideoIn: {
+      /** Url */
+      url: string
     }
   }
   responses: never
@@ -6518,6 +6559,41 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['UploadSignatureOut']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  add_youtube_video_api_v1_media_albums__album_id__videos_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        album_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['YouTubeVideoIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AssetOut']
         }
       }
       /** @description Validation Error */

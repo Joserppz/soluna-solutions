@@ -481,6 +481,14 @@ function requestsFor(api: ReturnType<typeof createEndpoints>): Request[] {
       'POST',
       '/media/albums/a1/assets',
     ],
+    [
+      () =>
+        api.media.addYoutubeVideo('a1', {
+          url: 'https://youtu.be/dQw4w9WgXcQ',
+        }),
+      'POST',
+      '/media/albums/a1/videos',
+    ],
     [() => api.media.removeAsset('f1'), 'DELETE', '/media/assets/f1'],
     [() => api.media.setTags('f1', ['p1']), 'PUT', '/media/assets/f1/tags'],
     [

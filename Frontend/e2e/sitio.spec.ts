@@ -76,9 +76,7 @@ test('un álbum nuevo nace privado, recibe fotos, no se publica sin revisar y se
       page.getByText(/La subida de fotos y videos no está configurada/),
     ).toBeVisible()
   } else {
-    await expect(
-      page.getByText(`Subimos 1 archivo a «${title}».`),
-    ).toBeVisible()
+    await expect(page.getByText(`Subimos 1 foto a «${title}».`)).toBeVisible()
     await expect(panel.locator('.thumb')).toHaveCount(1)
     // Con fotos, publicar pide marcar la revisión de permisos
     await expect(

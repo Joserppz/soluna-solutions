@@ -8,7 +8,16 @@ import type {
   PatientSummary,
 } from '../api/types'
 import { useToast } from '../composables/useToast'
-import { assetCountLabel, fileProblem, thumbnailUrl } from '../utils/media'
+import {
+  type ImageTools,
+  assetCountLabel,
+  compressImage,
+  fileProblem,
+  scaledSize,
+  thumbnailUrl,
+  youtubeEmbedUrl,
+  youtubeId,
+} from '../utils/media'
 import {
   ADMIN_SESSION,
   DASHBOARD,
@@ -56,6 +65,7 @@ function asset(overrides: Partial<AssetOut> = {}): AssetOut {
   return {
     id: 'as-1',
     kind: 'imagen',
+    provider: 'cloudinary',
     url: 'https://res.cloudinary.com/demo/image/upload/dog.jpg',
     thumbnailUrl: 'https://res.cloudinary.com/demo/image/upload/w_400/dog.jpg',
     width: 1200,
@@ -223,7 +233,7 @@ describe('Galería', () => {
         apiKey: 'clave',
         folder: 'aspar/albums/a-1',
         timestamp: 1700000000,
-        allowedFormats: 'jpg,jpeg,png,webp,mp4',
+        allowedFormats: 'jpg,jpeg,png,webp',
         signature: 'firma',
       },
     })
@@ -247,7 +257,9 @@ describe('Galería', () => {
       file('notas.pdf', 'application/pdf'),
     ])
 
-    expect(body().text()).toContain('«notas.pdf» no es JPG, PNG, WEBP ni MP4.')
+    expect(body().text()).toContain(
+      '«notas.pdf» no es una foto JPG, PNG ni WEBP.',
+    )
     expect(fake.callsTo('POST /cloudinary/upload')).toHaveLength(1)
     expect(fake.callsTo('POST /media/albums/a-1/assets')[0]!.body).toEqual({
       publicId: 'aspar/albums/a-1/nueva',
@@ -259,10 +271,66 @@ describe('Galería', () => {
       height: 600,
       sizeBytes: 1000,
     })
-    expect(body().text()).toContain(
-      'Subimos 1 archivo a «Crear con las manos».',
+    expect(body().text()).toContain('Subimos 1 foto a «Crear con las manos».')
+    expect(wrapper.text()).toContain('Listo: 1 de 1 fotos')
+  })
+
+  it('un video no se sube: pide el enlace de YouTube', async () => {
+    const fake = fakeApi()
+    const { wrapper } = await mountApp(`${PATH}?album=a-1`, fake)
+
+    await pickFiles(wrapper, [file('taller.mp4', 'video/mp4', 50_000_000)])
+
+    expect(wrapper.text()).toContain(
+      '«taller.mp4» es un video: súbelo a YouTube como «Oculto» y pega aquí su enlace.',
     )
-    expect(wrapper.text()).toContain('Listo: 1 de 1 archivos')
+    expect(
+      fake.callsTo('POST /media/albums/a-1/upload-signature'),
+    ).toHaveLength(0)
+  })
+
+  it('agrega un video de YouTube por su enlace', async () => {
+    const fake = fakeApi()
+    fake.on('POST /media/albums/a-1/videos', {
+      status: 201,
+      body: asset({ id: 'as-9', kind: 'video', provider: 'youtube' }),
+    })
+    const { wrapper } = await mountApp(`${PATH}?album=a-1`, fake)
+    const form = wrapper.get('form[aria-label="Agregar un video de YouTube"]')
+
+    await form.get('input').setValue('https://vimeo.com/123')
+    await form.trigger('submit')
+    await settle()
+    expect(form.text()).toContain('Pega el enlace de un video de YouTube')
+    expect(fake.callsTo('POST /media/albums/a-1/videos')).toHaveLength(0)
+
+    await form.get('input').setValue(' https://youtu.be/dQw4w9WgXcQ?si=x ')
+    await form.trigger('submit')
+    await settle()
+
+    expect(fake.callsTo('POST /media/albums/a-1/videos')[0]!.body).toEqual({
+      url: 'https://youtu.be/dQw4w9WgXcQ?si=x',
+    })
+    expect(body().text()).toContain(
+      'Agregamos el video a «Crear con las manos».',
+    )
+    expect((form.get('input').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('si la API rechaza el video muestra el motivo', async () => {
+    const fake = fakeApi()
+    fake.on('POST /media/albums/a-1/videos', {
+      status: 409,
+      body: { detail: 'Ese video ya está en este álbum.' },
+    })
+    const { wrapper } = await mountApp(`${PATH}?album=a-1`, fake)
+    const form = wrapper.get('form[aria-label="Agregar un video de YouTube"]')
+
+    await form.get('input').setValue('youtu.be/dQw4w9WgXcQ')
+    await form.trigger('submit')
+    await settle()
+
+    expect(form.text()).toContain('Ese video ya está en este álbum.')
   })
 
   it('si Cloudinary no está configurado lo dice en lugar de ofrecer la subida', async () => {
@@ -398,19 +466,146 @@ describe('Galería', () => {
 describe('Textos y archivos de la galería', () => {
   it('formatos, tamaños, miniaturas y cantidades', () => {
     expect(fileProblem(file('a.jpg', 'image/jpeg'))).toBeNull()
-    expect(fileProblem(file('a.gif', 'image/gif'))).toContain('no es JPG')
-    expect(fileProblem(file('a.png', 'image/png', 11 * 1024 * 1024))).toContain(
-      'pesa más de 10 MB',
+    expect(fileProblem(file('a.gif', 'image/gif'))).toContain(
+      'no es una foto JPG',
     )
-    expect(fileProblem(file('a.mp4', 'video/mp4', 50 * 1024 * 1024))).toBeNull()
+    // Una foto de celular de 12 MB se acepta: se comprime antes de subirla
     expect(
-      thumbnailUrl(
-        'https://res.cloudinary.com/d/video/upload/v1/a.mp4',
-        'video',
-      ),
-    ).toBe('https://res.cloudinary.com/d/video/upload/so_0,w_400/v1/a.jpg')
+      fileProblem(file('a.jpg', 'image/jpeg', 12 * 1024 * 1024)),
+    ).toBeNull()
+    expect(
+      fileProblem(file('a.jpg', 'image/jpeg', 41 * 1024 * 1024)),
+    ).toContain('pesa más de 40 MB')
+    expect(fileProblem(file('a.mp4', 'video/mp4'))).toContain('YouTube')
+    expect(
+      thumbnailUrl('https://res.cloudinary.com/d/image/upload/v1/a.jpg'),
+    ).toBe('https://res.cloudinary.com/d/image/upload/w_400/v1/a.jpg')
     expect(assetCountLabel(24, 0)).toBe('24 fotos')
     expect(assetCountLabel(3, 1)).toBe('3 fotos y 1 video')
     expect(assetCountLabel(0, 0)).toBe('Sin fotos todavía')
+  })
+})
+
+describe('Compresión de fotos', () => {
+  /** Herramientas falsas: «decodifican» una foto del tamaño dado y codifican blobs. */
+  function tools(
+    width: number,
+    height: number,
+    produce: (type: string) => Blob | null,
+  ) {
+    const close = vi.fn()
+    const encode = vi.fn(
+      async (_s: unknown, _w: number, _h: number, type: string) =>
+        produce(type),
+    )
+    const fake: ImageTools = {
+      decode: async () => ({
+        width,
+        height,
+        source: {} as CanvasImageSource,
+        close,
+      }),
+      encode,
+    }
+    return { fake, encode, close }
+  }
+
+  const blob = (type: string, size: number) =>
+    new Blob([new Uint8Array(size)], { type })
+
+  it('el lado mayor queda en 2000 px como máximo, sin agrandar', () => {
+    expect(scaledSize(4000, 3000)).toEqual({ width: 2000, height: 1500 })
+    expect(scaledSize(3000, 4000)).toEqual({ width: 1500, height: 2000 })
+    expect(scaledSize(800, 600)).toEqual({ width: 800, height: 600 })
+  })
+
+  it('achica una foto grande y la guarda en WEBP', async () => {
+    const { fake, encode, close } = tools(4000, 3000, (type) =>
+      blob(type, 400_000),
+    )
+
+    const result = await compressImage(
+      file('IMG_0001.JPG', 'image/jpeg', 6_000_000),
+      fake,
+    )
+
+    expect(result.name).toBe('IMG_0001.webp')
+    expect(result.type).toBe('image/webp')
+    expect(result.size).toBe(400_000)
+    expect(encode).toHaveBeenCalledWith(
+      expect.anything(),
+      2000,
+      1500,
+      'image/webp',
+      0.82,
+    )
+    expect(close).toHaveBeenCalled()
+  })
+
+  it('si el navegador no sabe hacer WEBP usa JPG', async () => {
+    const { fake } = tools(4000, 3000, (type) =>
+      type === 'image/webp' ? blob('image/png', 900_000) : blob(type, 500_000),
+    )
+
+    const result = await compressImage(
+      file('foto.png', 'image/png', 6_000_000),
+      fake,
+    )
+
+    expect(result.name).toBe('foto.jpg')
+    expect(result.type).toBe('image/jpeg')
+  })
+
+  it('si la foto ya era chica y liviana se sube la original', async () => {
+    const original = file('chica.jpg', 'image/jpeg', 50_000)
+    const { fake } = tools(800, 600, (type) => blob(type, 80_000))
+
+    expect(await compressImage(original, fake)).toBe(original)
+  })
+
+  it('si algo falla, o el navegador no puede comprimir, se sube la original', async () => {
+    const original = file('rara.jpg', 'image/jpeg', 3_000_000)
+    const broken: ImageTools = {
+      decode: async () => {
+        throw new Error('formato no soportado')
+      },
+      encode: async () => null,
+    }
+
+    expect(await compressImage(original, broken)).toBe(original)
+    expect(await compressImage(original, null)).toBe(original)
+  })
+})
+
+describe('Enlaces de YouTube', () => {
+  it.each([
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://youtube.com/watch?v=dQw4w9WgXcQ&t=42s',
+    'https://m.youtube.com/watch?feature=share&v=dQw4w9WgXcQ',
+    'https://youtu.be/dQw4w9WgXcQ?si=compartido',
+    'youtu.be/dQw4w9WgXcQ',
+    'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+    'https://www.youtube.com/live/dQw4w9WgXcQ',
+    '  https://www.youtube.com/embed/dQw4w9WgXcQ  ',
+  ])('reconoce %s', (link) => {
+    expect(youtubeId(link)).toBe('dQw4w9WgXcQ')
+  })
+
+  it.each([
+    '',
+    'https://www.youtube.com/',
+    'https://www.youtube.com/watch?v=corto',
+    'https://www.youtube.com/@asparbolivia',
+    'https://evil.com/watch?v=dQw4w9WgXcQ',
+    'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ',
+    'javascript:alert(1)//youtu.be/dQw4w9WgXcQ',
+  ])('rechaza «%s»', (link) => {
+    expect(youtubeId(link)).toBeNull()
+  })
+
+  it('el reproductor usa youtube-nocookie', () => {
+    expect(youtubeEmbedUrl('dQw4w9WgXcQ')).toBe(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0',
+    )
   })
 })

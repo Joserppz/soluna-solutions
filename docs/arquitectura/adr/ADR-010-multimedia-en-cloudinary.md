@@ -1,6 +1,6 @@
 # ADR-010: Galería multimedia en Cloudinary y documentos privados en Supabase Storage
 
-- **Estado:** Aceptada (RF-05 implementado en el Sprint 2)
+- **Estado:** Aceptada (RF-05 implementado en el Sprint 2; videos en YouTube desde diciembre 2026)
 - **Fecha:** 2026-10-27
 - **Requisitos:** RF-05 (multimedia), RNF-06 (privacidad), RNF-10 (cuota de Cloudinary)
 
@@ -30,6 +30,20 @@ El C2 original tenía un único contenedor «Cloud Storage». En el Sprint 1 se 
 - ⚠️ Hay que vigilar la cuota gratuita de Cloudinary (alerta y contingencia en SCRUM-149 y SCRUM-151).
 - ✅ Implementado en el Sprint 2: `media_assets.provider` solo admite `cloudinary`; la API firma cada subida con formatos permitidos y una carpeta por álbum, y al quitar un archivo o un álbum lo borra también en Cloudinary (API `destroy`), solo después de confirmar la transacción.
 - ✅ La galería del equipo y la del sitio usan solo Cloudinary (F5a y F5b). Los datos de ejemplo del modo demo, que decían «Cloudinary / AWS S3», se retiraron con él.
+
+## Actualización (diciembre 2026): videos en YouTube y fotos comprimidas
+
+Con ASPAR usando el sistema, el plan gratuito de Cloudinary no alcanza: 25 créditos al mes compartidos entre espacio, ancho de banda y transformaciones, y solo 1 GB de ancho de banda de video. Se decidió ([plan de mejoras](../../scrum/PLAN_MEJORAS_PRODUCCION.md)):
+
+| Contenido | Almacenamiento | Cómo |
+| :--- | :--- | :--- |
+| Fotos | Cloudinary (más adelante, Cloudflare R2) | El navegador las comprime antes de subirlas: lado mayor de 2000 px, WEBP (o JPG si el navegador no hace WEBP), sin datos de la cámara ni GPS. Una foto de 3–8 MB queda en 300–500 KB |
+| Videos | **YouTube**, en el canal de ASPAR, como «Oculto» | La galería guarda solo el enlace (`POST /media/albums/{id}/videos`). El sitio lo muestra con el reproductor de `youtube-nocookie.com` |
+
+- Migración 007: `media_assets.provider` admite `youtube`; un video de YouTube registra `size_bytes = 0` y su `public_id` es `youtube:<id>:<álbum>`, así el mismo video puede estar en dos álbumes pero no dos veces en el mismo.
+- Cloudinary ya no acepta MP4 (`allowed_formats` sin `mp4`). Los videos que ya estaban en Cloudinary se siguen viendo.
+- Quitar un video de YouTube de la galería no lo borra del canal.
+- La subida automática a YouTube desde la página necesita la revisión de Google ([guía de cuentas](../../despliegue/CUENTAS_YOUTUBE_Y_R2.md)); mientras tanto, el personal pega el enlace.
 
 ## Evidencia
 

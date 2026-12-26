@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * Galería (diseño pág. 13): los álbumes (Todos, Publicados, Privados), la subida a
- * Cloudinary del álbum elegido y su revisión. Las fotos se suben directo a Cloudinary con
- * la firma de la API; publicar pide revisar los permisos de imagen de quien aparece.
+ * Galería (diseño pág. 13): los álbumes (Todos, Publicados, Privados), la subida del
+ * álbum elegido y su revisión. Las fotos se comprimen en el navegador y se suben directo
+ * a Cloudinary con la firma de la API; los videos se agregan con su enlace de YouTube.
+ * Publicar pide revisar los permisos de imagen de quien aparece.
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -23,6 +24,7 @@ import AppAlert from '../../../components/ui/AppAlert.vue'
 import AppButton from '../../../components/ui/AppButton.vue'
 import EmptyState from '../../../components/ui/EmptyState.vue'
 import AppTabs, { type TabItem } from '../../../components/ui/AppTabs.vue'
+import FormField from '../../../components/ui/FormField.vue'
 import PageHeader from '../../../components/ui/PageHeader.vue'
 import SkeletonBlock from '../../../components/ui/SkeletonBlock.vue'
 import StatusBadge from '../../../components/ui/StatusBadge.vue'
@@ -39,9 +41,12 @@ import {
 import {
   ACCEPT_ATTRIBUTE,
   MAX_FILES,
+  MAX_IMAGE_BYTES,
   UploadError,
+  compressImage,
   fileProblem,
   uploadToCloudinary,
+  youtubeId,
 } from '../../../utils/media'
 
 type Tab = 'todos' | 'publico' | 'privado'
@@ -83,6 +88,11 @@ const uploadDone = ref(0)
 const uploadProblems = ref<string[]>([])
 /** Si la API responde que Cloudinary no está configurado, se dice y no se ofrece subir. */
 const uploadUnavailable = ref<string | null>(null)
+/* Video de YouTube */
+const videoLink = ref('')
+const videoError = ref<string | null>(null)
+const addingVideo = ref(false)
+
 const progress = computed(() =>
   uploadTotal.value
     ? Math.round((uploadDone.value / uploadTotal.value) * 100)
@@ -148,6 +158,8 @@ function closeAlbum() {
   selectedId.value = null
   selected.value = null
   uploadProblems.value = []
+  videoLink.value = ''
+  videoError.value = null
   syncQuery()
 }
 
@@ -241,7 +253,15 @@ async function upload(files: File[]) {
   uploadTotal.value = valid.length
   uploadDone.value = 0
   let added = 0
-  for (const file of valid) {
+  for (const original of valid) {
+    const file = await compressImage(original)
+    if (file.size > MAX_IMAGE_BYTES) {
+      uploadProblems.value.push(
+        `«${original.name}» sigue pesando más de ${MAX_IMAGE_BYTES / (1024 * 1024)} MB: prueba con otra foto.`,
+      )
+      uploadDone.value += 1
+      continue
+    }
     try {
       const asset = await uploadToCloudinary(file, signed)
       await api.media.addAsset(album.id, asset)
@@ -251,8 +271,8 @@ async function upload(files: File[]) {
         failure instanceof UploadError
           ? failure.message
           : isApiError(failure)
-            ? `«${file.name}»: ${failure.message}`
-            : `No pudimos registrar «${file.name}».`,
+            ? `«${original.name}»: ${failure.message}`
+            : `No pudimos registrar «${original.name}».`,
       )
     } finally {
       uploadDone.value += 1
@@ -262,11 +282,36 @@ async function upload(files: File[]) {
   if (added)
     toast.success(
       added === 1
-        ? `Subimos 1 archivo a «${album.title}».`
-        : `Subimos ${added} archivos a «${album.title}».`,
+        ? `Subimos 1 foto a «${album.title}».`
+        : `Subimos ${added} fotos a «${album.title}».`,
     )
   if (selectedId.value === album.id) await openAlbum(album.id)
   void loadAlbums()
+}
+
+async function addVideo() {
+  const album = selected.value
+  if (!album || addingVideo.value) return
+  if (!youtubeId(videoLink.value)) {
+    videoError.value =
+      'Pega el enlace de un video de YouTube, por ejemplo https://youtu.be/…'
+    return
+  }
+  videoError.value = null
+  addingVideo.value = true
+  try {
+    await api.media.addYoutubeVideo(album.id, { url: videoLink.value.trim() })
+    videoLink.value = ''
+    toast.success(`Agregamos el video a «${album.title}».`)
+    if (selectedId.value === album.id) await openAlbum(album.id)
+    void loadAlbums()
+  } catch (failure) {
+    videoError.value = isApiError(failure)
+      ? failure.message
+      : 'No pudimos agregar el video. Intenta de nuevo.'
+  } finally {
+    addingVideo.value = false
+  }
 }
 
 onMounted(async () => {
@@ -311,10 +356,11 @@ function hideBroken(event: Event) {
           >
             <span class="drop__icon" aria-hidden="true">↑</span>
             <div class="drop__text">
-              <strong>Arrastra aquí las fotos o videos</strong>
+              <strong>Arrastra aquí las fotos</strong>
               <small v-if="selected"
-                >A «{{ selected.title }}» · JPG, PNG, WEBP o MP4 · hasta
-                {{ MAX_FILES }} archivos por vez</small
+                >A «{{ selected.title }}» · JPG, PNG o WEBP · hasta
+                {{ MAX_FILES }} por vez · se achican solas para ocupar menos
+                espacio</small
               >
               <small v-else>Elige un álbum para subirle fotos.</small>
             </div>
@@ -333,7 +379,7 @@ function hideBroken(event: Event) {
               multiple
               :accept="ACCEPT_ATTRIBUTE"
               tabindex="-1"
-              aria-label="Elegir fotos o videos"
+              aria-label="Elegir fotos"
               @change="onPicked"
             />
           </div>
@@ -344,7 +390,7 @@ function hideBroken(event: Event) {
                 {{ uploadTotal }}</span
               >
               <span v-else
-                >Listo: {{ uploadDone }} de {{ uploadTotal }} archivos</span
+                >Listo: {{ uploadDone }} de {{ uploadTotal }} fotos</span
               >
               <strong>{{ progress }} %</strong>
             </p>
@@ -366,6 +412,39 @@ function hideBroken(event: Event) {
               </li>
             </ul>
           </AppAlert>
+          <form
+            v-if="selected"
+            class="video"
+            aria-label="Agregar un video de YouTube"
+            @submit.prevent="addVideo"
+          >
+            <FormField
+              v-slot="{ id, describedBy, invalid }"
+              label="Video de YouTube"
+              hint="Sube el video al canal de ASPAR como «Oculto» y pega aquí su enlace (Compartir → Copiar enlace)."
+              :error="videoError"
+            >
+              <input
+                :id="id"
+                v-model="videoLink"
+                class="input"
+                type="url"
+                inputmode="url"
+                maxlength="500"
+                placeholder="https://youtu.be/…"
+                :aria-describedby="describedBy"
+                :aria-invalid="invalid"
+              />
+            </FormField>
+            <AppButton
+              type="submit"
+              variant="secondary"
+              size="sm"
+              :disabled="!videoLink.trim() || addingVideo"
+            >
+              Agregar video
+            </AppButton>
+          </form>
         </section>
 
         <section class="card albums" aria-labelledby="albumes-titulo">
@@ -607,6 +686,28 @@ function hideBroken(event: Event) {
 .problems {
   margin: 0;
   padding-left: var(--space-4);
+}
+
+.video {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+/* El botón queda a la altura del campo, no de su etiqueta */
+.video > :last-child {
+  margin-top: calc(var(--text-md) * 1.5 + var(--space-2));
+}
+
+@media (max-width: 520px) {
+  .video {
+    grid-template-columns: 1fr;
+  }
+
+  .video > :last-child {
+    margin-top: 0;
+  }
 }
 
 .albums__head {
